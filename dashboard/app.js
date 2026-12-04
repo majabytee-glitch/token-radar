@@ -331,9 +331,10 @@
 
   // The model panel: the thesis first, then the formula, then one card per multiplier —
   // each card states its rule (built from the model's own constants) and the one-line why.
+  // The id is the anchor for the model-panel screenshot: #model jumps straight here.
   function modelPanel() {
     var m = DATA.model;
-    return el('section', { class: 'panel model' },
+    return el('section', { class: 'panel model', id: 'model' },
       el('h2', { text: 'How implied value is computed' }),
       el('p', { class: 'model-lead' },
         'A launch is worth a fraction of its protocol\u2019s TVL — and that fraction is higher for ',
@@ -372,13 +373,47 @@
   var dialog = el('dialog', { class: 'detail', id: 'detail', 'aria-labelledby': 'detail-title' });
   dialog.addEventListener('close', function () { state.selected = null; writeHash(); });
 
+  // The driver: among the three adjustments that move a row off its tier fraction, the
+  // one furthest from 1.0 in log terms. Tier is the base fraction every protocol shares,
+  // so it is not a candidate — the driver is what makes this row's fraction different
+  // from the tier alone.
+  function driverText(row) {
+    var growth = row.growth_multiplier;
+    var maturity = row.maturity_multiplier;
+    var breadth = row.breadth_multiplier;
+    var best = 'growth';
+    var bestDev = Math.abs(Math.log(growth));
+    if (Math.abs(Math.log(maturity)) > bestDev) { best = 'maturity'; bestDev = Math.abs(Math.log(maturity)); }
+    if (Math.abs(Math.log(breadth)) > bestDev) { best = 'breadth'; bestDev = Math.abs(Math.log(breadth)); }
+    if (bestDev === 0) {
+      return 'Strongest adjustment: none — growth, maturity and breadth are all 1.00x, so the implied value is the tier fraction of TVL alone.';
+    }
+    if (best === 'growth') {
+      var pct = row.change_7d === null || row.change_7d === undefined ? 'no seven-day change on record' : fmtPct(row.change_7d) + ' in 7 days';
+      var lift = growth > 1 ? 'lifting the value' : growth >= 0.95 ? 'a small drag' : 'dragging the value down';
+      return 'Strongest adjustment: Growth ' + growth.toFixed(2) + 'x — ' + pct + ', ' + lift + '.';
+    }
+    if (best === 'maturity') {
+      var shown = Math.round(maturity * 100) / 100;
+      var note = shown >= 0.9 ? 'so almost all of the overdue premium is already in'
+        : shown >= 0.8 ? 'so most of the overdue premium is already in'
+        : shown >= 0.7 ? 'so the overdue premium is well under way'
+        : 'so the overdue premium is still early';
+      return 'Strongest adjustment: Maturity ' + maturity.toFixed(2) + 'x — listed ' + fmtAge(row.age_days) + ' with no token, ' + note + '.';
+    }
+    var n = (row.chains || []).length;
+    return 'Strongest adjustment: Breadth ' + breadth.toFixed(2) + 'x — live on ' + n + (n === 1 ? ' chain' : ' chains') + ', more venues to reward than a single-chain protocol.';
+  }
+
   function openDetail(slug) {
     var row = DATA.rows.filter(function (r) { return r.slug === slug; })[0];
     if (!row) return;
     state.selected = slug;
     writeHash();
     dialog.textContent = '';
-    var steps = farmSteps(row);
+    // The farm plan is lib's own steps, carried verbatim in the row (data.js);
+    // the local farmSteps() below is only a fallback for a stale data file.
+    var steps = (row.farm_steps && row.farm_steps.length ? row.farm_steps : farmSteps(row));
     dialog.appendChild(el('div', { class: 'detail-head' },
       el('div', null,
         el('span', { class: 'brand-name', text: 'Rank ' + row.rank + ' of ' + DATA.board_size }),
@@ -399,7 +434,8 @@
         el('div', null, el('span', { text: 'Breadth multiplier' }), el('b', { class: 'num', text: String(row.breadth_multiplier) })),
         el('div', null, el('span', { text: 'Implied value' }), el('b', { class: 'num', text: fmtUsd(row.implied_value_usd) }))
       ),
-      el('p', { class: 'sub', text: 'Model ' + DATA.model_version + ': the same function scores every protocol. The page recomputes this row as ' + fmtUsd(impliedOf(row, DATA.model)) + (impliedOf(row, DATA.model) === row.implied_value_usd ? ', the same number board.json carries.' : ', which differs from the board: the data would be stale.') + ' This is an estimate, not a price.' })
+      el('p', { class: 'sub', text: 'Model ' + DATA.model_version + ': the same function scores every protocol. The page recomputes this row as ' + fmtUsd(impliedOf(row, DATA.model)) + (impliedOf(row, DATA.model) === row.implied_value_usd ? ', the same number board.json carries.' : ', which differs from the board: the data would be stale.') + ' This is an estimate, not a price.' }),
+      el('p', { class: 'driver', text: driverText(row) })
     ));
     dialog.appendChild(el('section', { class: 'detail-section' },
       el('h3', { text: 'Farm plan' }),
