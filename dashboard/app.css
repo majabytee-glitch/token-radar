@@ -131,6 +131,13 @@ a { color: var(--accent); }
 .tabs { display: flex; gap: var(--step-1); padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
 .tabs button { min-height: 30px; padding: 0 var(--step-3); border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
 .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+/* The watchlist toggle: a single pill that reads as a filter, not a tab. */
+.toggle {
+  min-height: 36px; padding: 0 var(--step-3); border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--muted); white-space: nowrap;
+}
+.toggle[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.toggle:disabled, .field select:disabled { opacity: 0.45; cursor: default; }
 .count { margin-left: auto; color: var(--muted); font-size: 13px; align-self: center; }
 
 /* The board: one white panel, hairline rows, a green bar behind every implied value. */
