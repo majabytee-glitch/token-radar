@@ -34,10 +34,10 @@ Only submit on the cadence days (or when the user asks); never burn the quota on
 1. DONE 2026-12-04 (fa75f55) — 4th screenshot of the model panel (#model anchor).
 2. DONE 2026-12-04 (fa75f55) — "Strongest adjustment" driver line in the detail dialog.
 3. DONE 2026-12-04 (fa75f55) — dashboard farm plan = lib's own farm_steps verbatim.
-4. Watchlist-only toggle — a tab/filter that shows just the 40 watchlist protocols, so the
+4. DONE 2026-12-05 (d9395c3) — Watchlist-only toggle — a tab/filter that shows just the 40 watchlist protocols, so the
    judge sees the required coverage at a glance. (criteria 1, 4)
-5. Chain filter — filter the board by chain (e.g. only Base, only Ethereum). (criterion 4)
-6. Sort by efficiency — a sort key for implied value per $1M TVL ("most launch per TVL").
+5. DONE 2026-12-05 (d9395c3) — Chain filter — filter the board by chain (e.g. only Base, only Ethereum). (criterion 4)
+6. DONE 2026-12-05 (d9395c3) — Sort by efficiency — a sort key for implied value per $1M TVL ("most launch per TVL").
    (criterion 4)
 7. Top movers strip — a small section listing the 5 fastest-growing and 5 fastest-falling
    protocols by change_7d. (criterion 4)
