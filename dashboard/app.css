@@ -118,6 +118,17 @@ a { color: var(--accent); }
 .top5-fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 .top5-value { font-family: var(--font-num); font-size: 12px; white-space: nowrap; }
 
+/* The movers strip: one band under the lede, two lines — the week's five biggest
+   rises and five biggest falls, each name a button into its detail view. */
+.movers { border-top: 1px solid var(--border); padding: var(--step-3) 0 var(--step-4); display: grid; gap: var(--step-2); }
+.movers-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--step-1) var(--step-4); }
+.movers-head h2 { font-size: 17px; }
+.mover-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--step-1) var(--step-2); font-size: 13px; }
+.mover-label { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; margin-right: var(--step-1); }
+.mover-name { border: 0; background: none; padding: 0; font-weight: 600; }
+.mover-name:hover { color: var(--accent); text-decoration: underline; }
+.mover-sep { color: var(--faint); }
+
 /* Controls: search, category, the two tabs, and the row count. */
 .controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--step-3); padding: var(--step-4) 0; border-top: 1px solid var(--border); }
 .field { display: grid; gap: var(--step-1); }
@@ -211,6 +222,14 @@ tr.top3 .rank-num { color: var(--accent); font-weight: 700; }
 .driver {
   margin-top: var(--step-3); font-size: 13px; line-height: 1.5; color: var(--ink-soft);
   background: var(--accent-wash); border: 1px solid var(--border); border-radius: var(--radius-control);
+  padding: var(--step-2) var(--step-3);
+}
+/* The concentration flag: same box as the driver line, with a red edge — a caution,
+   not an error: the value leans on one signal. */
+.concentration {
+  margin-top: var(--step-2); font-size: 13px; line-height: 1.5; color: var(--ink-soft);
+  background: var(--accent-wash); border: 1px solid var(--border); border-left: 3px solid var(--negative);
+  border-radius: var(--radius-control);
   padding: var(--step-2) var(--step-3);
 }
 .steps { margin: 0; padding-left: var(--step-5); display: grid; gap: var(--step-3); }

@@ -235,6 +235,36 @@
     );
   }
 
+  // The movers strip: the week's biggest moves across the whole board — the 5
+  // fastest-growing and 5 fastest-falling protocols by seven-day change. It is a
+  // board-wide summary, not a filtered view: the filters below still decide the
+  // table. Each name opens that protocol's detail view.
+  function movers() {
+    var changed = DATA.rows.filter(function (r) { return r.change_7d !== null && r.change_7d !== undefined && isFinite(r.change_7d); });
+    var up = changed.slice().sort(function (a, b) { return b.change_7d - a.change_7d || a.rank - b.rank; }).slice(0, 5);
+    var down = changed.slice().sort(function (a, b) { return a.change_7d - b.change_7d || a.rank - b.rank; }).slice(0, 5);
+    function moverLine(list, label) {
+      var parts = [];
+      list.forEach(function (r, i) {
+        if (i > 0) parts.push(el('span', { class: 'mover-sep', 'aria-hidden': 'true', text: '·' }));
+        parts.push(el('button', { type: 'button', class: 'mover-name', onclick: function () { openDetail(r.slug); } }, r.name));
+        parts.push(el('span', { class: 'num ' + (r.change_7d >= 0 ? 'pos' : 'neg'), text: fmtPct(r.change_7d) }));
+      });
+      return el('div', { class: 'mover-line' },
+        el('span', { class: 'mover-label', text: label }),
+        parts
+      );
+    }
+    return el('section', { class: 'movers', id: 'movers' },
+      el('div', { class: 'movers-head' },
+        el('h2', { text: 'Top movers this week' }),
+        el('span', { class: 'sub', text: 'Seven-day change across all ' + DATA.board_size + ' pre-token rows — the snapshot\u2019s own figures, not the model.' })
+      ),
+      moverLine(up, 'Fastest growing'),
+      moverLine(down, 'Fastest falling')
+    );
+  }
+
   function controls() {
     var categories = Array.from(new Set(DATA.rows.map(function (r) { return r.category || 'Other'; }))).sort();
     // Chains by how many board rows run on them, most first, so the common filters sit at the top.
@@ -442,6 +472,27 @@
     return 'Strongest adjustment: Breadth ' + breadth.toFixed(2) + 'x — live on ' + n + (n === 1 ? ' chain' : ' chains') + ', more venues to reward than a single-chain protocol.';
   }
 
+  // Concentration: the three multipliers move a row off its tier fraction, and the
+  // log-distance they cover together is |log growth| + |log maturity| + |log breadth|.
+  // When one of them supplies more than half of that distance, the value leans on a
+  // single signal, and the dialog says so in one honest line. No flag when the three
+  // multipliers are all 1.00x — then there is no adjustment to lean on.
+  function concentrationText(row) {
+    var parts = [
+      { name: 'Growth', mult: row.growth_multiplier, signal: 'this week\u2019s move' },
+      { name: 'Maturity', mult: row.maturity_multiplier, signal: 'how long it has run with no token' },
+      { name: 'Breadth', mult: row.breadth_multiplier, signal: 'how many chains it runs on' }
+    ];
+    var logs = parts.map(function (p) { return { name: p.name, mult: p.mult, signal: p.signal, log: Math.abs(Math.log(p.mult)) }; });
+    var total = logs.reduce(function (a, l) { return a + l.log; }, 0);
+    if (!(total > 1e-9)) return null;
+    var top = logs.slice().sort(function (a, b) { return b.log - a.log; })[0];
+    var share = top.log / total;
+    if (share <= 0.5) return null;
+    var dir = top.mult > 1 ? 'lifting the value' : top.mult < 1 ? 'pulling the value down' : 'flat';
+    return 'Concentration: ' + top.name + ' ' + top.mult.toFixed(2) + 'x supplies ' + Math.round(share * 100) + '% of the model\u2019s adjustment from the tier alone — this value leans mostly on ' + top.signal + ', ' + dir + '.';
+  }
+
   function openDetail(slug) {
     var row = DATA.rows.filter(function (r) { return r.slug === slug; })[0];
     if (!row) return;
@@ -451,6 +502,7 @@
     // The farm plan is lib's own steps, carried verbatim in the row (data.js);
     // the local farmSteps() below is only a fallback for a stale data file.
     var steps = (row.farm_steps && row.farm_steps.length ? row.farm_steps : farmSteps(row));
+    var conc = concentrationText(row);
     dialog.appendChild(el('div', { class: 'detail-head' },
       el('div', null,
         el('span', { class: 'brand-name', text: 'Rank ' + row.rank + ' of ' + DATA.board_size }),
@@ -472,7 +524,8 @@
         el('div', null, el('span', { text: 'Implied value' }), el('b', { class: 'num', text: fmtUsd(row.implied_value_usd) }))
       ),
       el('p', { class: 'sub', text: 'Model ' + DATA.model_version + ': the same function scores every protocol. The page recomputes this row as ' + fmtUsd(impliedOf(row, DATA.model)) + (impliedOf(row, DATA.model) === row.implied_value_usd ? ', the same number board.json carries.' : ', which differs from the board: the data would be stale.') + ' This is an estimate, not a price.' }),
-      el('p', { class: 'driver', text: driverText(row) })
+      el('p', { class: 'driver', text: driverText(row) }),
+      conc ? el('p', { class: 'concentration', text: conc }) : null
     ));
     dialog.appendChild(el('section', { class: 'detail-section' },
       el('h3', { text: 'Farm plan' }),
@@ -495,6 +548,7 @@
     var shell = el('div', { class: 'shell' });
     shell.appendChild(header());
     shell.appendChild(lede());
+    shell.appendChild(movers());
     shell.appendChild(controls());
     shell.appendChild(state.tab === 'pre-token' ? boardTable() : liveTable());
     if (state.tab === 'pre-token') shell.appendChild(modelPanel());
