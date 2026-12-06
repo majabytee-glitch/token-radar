@@ -39,9 +39,9 @@ Only submit on the cadence days (or when the user asks); never burn the quota on
 5. DONE 2026-12-05 (d9395c3) — Chain filter — filter the board by chain (e.g. only Base, only Ethereum). (criterion 4)
 6. DONE 2026-12-05 (d9395c3) — Sort by efficiency — a sort key for implied value per $1M TVL ("most launch per TVL").
    (criterion 4)
-7. Top movers strip — a small section listing the 5 fastest-growing and 5 fastest-falling
+7. DONE 2026-12-06 (262b3aa) — Top movers strip — a small section listing the 5 fastest-growing and 5 fastest-falling
    protocols by change_7d. (criterion 4)
-8. Concentration flag — in the detail dialog, flag when one multiplier supplies more than
+8. DONE 2026-12-06 (262b3aa) — Concentration flag — in the detail dialog, flag when one multiplier supplies more than
    half of the log-distance from the tier alone (i.e. the value leans on a single signal),
    with one honest line. (criterion 2)
 9. Data-completeness note — in the detail dialog, one line stating what is known
