@@ -235,6 +235,20 @@
     );
   }
 
+  // "How to read this radar": three lines at the top of the board — what implied
+  // value is, what it is not, and how the farm plan works. The lede already says
+  // the ranking is a model; this says how to use it.
+  function howToRead() {
+    return el('section', { class: 'howto', 'aria-label': 'How to read this radar' },
+      el('h2', { text: 'How to read this radar' }),
+      el('ol', null,
+        el('li', null, el('b', { text: 'What implied value is: ' }), 'an estimate of what a launch could be worth — a fraction of TVL, lifted by growth, age and chains.'),
+        el('li', null, el('b', { text: 'What it is not: ' }), 'a price, a prediction or advice — no token trades yet, so there is nothing to price.'),
+        el('li', null, el('b', { text: 'How the farm plan works: ' }), 'each row\u2019s plan is derived from that protocol\u2019s own category, chains, TVL and age — the steps to position for a possible launch.')
+      )
+    );
+  }
+
   // The movers strip: the week's biggest moves across the whole board — the 5
   // fastest-growing and 5 fastest-falling protocols by seven-day change. It is a
   // board-wide summary, not a filtered view: the filters below still decide the
@@ -493,6 +507,25 @@
     return 'Concentration: ' + top.name + ' ' + top.mult.toFixed(2) + 'x supplies ' + Math.round(share * 100) + '% of the model\u2019s adjustment from the tier alone — this value leans mostly on ' + top.signal + ', ' + dir + '.';
   }
 
+  // Data completeness: one line in the detail dialog stating what the snapshot
+  // knows about this row and what the model had to estimate. Age is known when a
+  // listing date is on record; otherwise the model counts 365 days. Growth is
+  // known when a seven-day change is on record; otherwise it is treated as 0%.
+  function completenessText(row) {
+    var ageKnown = row.listed_at !== null && row.listed_at !== undefined;
+    var growthKnown = row.change_7d !== null && row.change_7d !== undefined;
+    if (ageKnown && growthKnown) {
+      return 'Data check: listed ' + row.listed_at + ' and a seven-day change of ' + fmtPct(row.change_7d) + ' are on record — nothing in this row is estimated.';
+    }
+    if (!ageKnown && growthKnown) {
+      return 'Data check: no listing date on record, so the age is estimated at ' + DATA.model.unknown_age_days + ' days; the seven-day change of ' + fmtPct(row.change_7d) + ' is on record.';
+    }
+    if (ageKnown && !growthKnown) {
+      return 'Data check: listed ' + row.listed_at + ', so the age is known; no seven-day change on record, so growth is treated as 0%.';
+    }
+    return 'Data check: no listing date and no seven-day change on record — the age is estimated at ' + DATA.model.unknown_age_days + ' days and growth is treated as 0%.';
+  }
+
   function openDetail(slug) {
     var row = DATA.rows.filter(function (r) { return r.slug === slug; })[0];
     if (!row) return;
@@ -525,7 +558,8 @@
       ),
       el('p', { class: 'sub', text: 'Model ' + DATA.model_version + ': the same function scores every protocol. The page recomputes this row as ' + fmtUsd(impliedOf(row, DATA.model)) + (impliedOf(row, DATA.model) === row.implied_value_usd ? ', the same number board.json carries.' : ', which differs from the board: the data would be stale.') + ' This is an estimate, not a price.' }),
       el('p', { class: 'driver', text: driverText(row) }),
-      conc ? el('p', { class: 'concentration', text: conc }) : null
+      conc ? el('p', { class: 'concentration', text: conc }) : null,
+      el('p', { class: 'completeness', text: completenessText(row) })
     ));
     dialog.appendChild(el('section', { class: 'detail-section' },
       el('h3', { text: 'Farm plan' }),
@@ -548,6 +582,7 @@
     var shell = el('div', { class: 'shell' });
     shell.appendChild(header());
     shell.appendChild(lede());
+    shell.appendChild(howToRead());
     shell.appendChild(movers());
     shell.appendChild(controls());
     shell.appendChild(state.tab === 'pre-token' ? boardTable() : liveTable());

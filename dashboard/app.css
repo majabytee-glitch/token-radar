@@ -118,6 +118,13 @@ a { color: var(--accent); }
 .top5-fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 .top5-value { font-family: var(--font-num); font-size: 12px; white-space: nowrap; }
 
+/* The "how to read" strip: three lines between the lede and the movers, so the
+   board's terms are settled before the table. */
+.howto { border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); padding: var(--step-4) var(--step-5); margin-bottom: var(--step-4); display: grid; gap: var(--step-2); }
+.howto h2 { font-size: 17px; }
+.howto ol { margin: 0; padding-left: var(--step-5); display: grid; gap: var(--step-1); font-size: 14px; color: var(--ink-soft); }
+.howto li b { color: var(--ink); }
+
 /* The movers strip: one band under the lede, two lines — the week's five biggest
    rises and five biggest falls, each name a button into its detail view. */
 .movers { border-top: 1px solid var(--border); padding: var(--step-3) 0 var(--step-4); display: grid; gap: var(--step-2); }
@@ -229,6 +236,14 @@ tr.top3 .rank-num { color: var(--accent); font-weight: 700; }
 .concentration {
   margin-top: var(--step-2); font-size: 13px; line-height: 1.5; color: var(--ink-soft);
   background: var(--accent-wash); border: 1px solid var(--border); border-left: 3px solid var(--negative);
+  border-radius: var(--radius-control);
+  padding: var(--step-2) var(--step-3);
+}
+/* The data-completeness note: same box as the driver line, with a green edge —
+   what the snapshot knows vs what the model estimated for this row. */
+.completeness {
+  margin-top: var(--step-2); font-size: 13px; line-height: 1.5; color: var(--ink-soft);
+  background: var(--accent-wash); border: 1px solid var(--border); border-left: 3px solid var(--accent);
   border-radius: var(--radius-control);
   padding: var(--step-2) var(--step-3);
 }
