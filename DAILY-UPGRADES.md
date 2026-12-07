@@ -44,9 +44,9 @@ Only submit on the cadence days (or when the user asks); never burn the quota on
 8. DONE 2026-12-06 (262b3aa) — Concentration flag — in the detail dialog, flag when one multiplier supplies more than
    half of the log-distance from the tier alone (i.e. the value leans on a single signal),
    with one honest line. (criterion 2)
-9. Data-completeness note — in the detail dialog, one line stating what is known
+9. DONE 2026-12-07 (cf0c772) — Data-completeness note — in the detail dialog, one line stating what is known
    (listed_at, change_7d) vs estimated (unknown age = 365d) for that row. (criterion 2)
-10. "How to read this radar" — a 3-line explainer at the top of the board (what implied
+10. DONE 2026-12-07 (cf0c772) — "How to read this radar" — a 3-line explainer at the top of the board (what implied
     value is, what it is not, how the farm plan works). (criterion 2)
 11. README "How to read" + verification section — methodology, the board=dashboard
     recompute check, and the 40/40 watchlist fact. (judge comprehension)
