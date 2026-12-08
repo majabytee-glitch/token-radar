@@ -14,6 +14,20 @@ A launch is worth a fraction of its protocol's TVL, and that fraction is higher 
 implied = max(1, round(tvl_usd x tier x growthMult x maturity x breadth))
 ```
 
+## How to read
+
+- **Implied value is an estimate, not a price.** It says what a launch *could* be worth — a fraction of TVL, lifted by growth, age and chains — because no token trades yet, so there is nothing to price. It is not a prediction or advice.
+- **Read the model on every row.** The detail view shows the row's own inputs and multipliers, the adjustment that moves it furthest off its tier fraction, whether one signal supplies most of that move, and what the snapshot knows versus what had to be estimated — so a single hot week or a long wait cannot pass unnoticed.
+- **The farm plan is the row's own derivation.** Each row carries a six-step plan (capital, hold, costs, time) derived from that protocol's category, chains, TVL and age — the steps to position for a possible launch, not a generic checklist.
+- **The board is top-heavy on purpose.** Half the board's implied value sits in the top 10 rows; the other half is spread across the remaining 188. The "Where the value sits" chart in the board header shows the split, so the long tail reads as a long tail.
+
+## Verify it
+
+- **Watchlist coverage: 40 / 40.** Every protocol the watchlist names is on the board — the dashboard's "Watchlist only" toggle shows exactly those 40 rows.
+- **The board recomputes itself.** The dashboard page carries the same function as `lib/model.ts` and recomputes every row from the snapshot figures; the detail view prints the recomputed number next to the board's number, so a stale board would show up on the row itself.
+- **Deterministic build.** The same snapshot bytes always write the same output bytes: `board.json` (198 rows), `data.js`, the dashboard, the screenshots and `dossier.json`. Re-run `main.ts` and diff `board.json` — it must be byte-identical.
+- **No network, no names special-cased.** The dashboard renders entirely from `data.js`; no protocol name is ever special-cased in the model.
+
 ## Run it
 
 ```sh

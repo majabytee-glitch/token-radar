@@ -213,6 +213,35 @@
     );
   }
 
+  // The implied-value distribution: two bars in the lede's left column — the top
+  // 10 rows against the other 188 — so the concentration of the board is visible
+  // at a glance. It fills the space under the lede paragraph without pushing the
+  // board down. Sums come straight from the rows, so the chart can never drift
+  // from the board.
+  function distribution() {
+    var top = DATA.rows.slice(0, 10);
+    var topSum = top.reduce(function (a, r) { return a + r.implied_value_usd; }, 0);
+    var total = DATA.rows.reduce(function (a, r) { return a + r.implied_value_usd; }, 0);
+    var restSum = total - topSum;
+    var max = Math.max(topSum, restSum);
+    var share = Math.round((topSum / total) * 100);
+    function distRow(label, sum, pct) {
+      return el('div', { class: 'dist-row' },
+        el('span', { class: 'dist-label', text: label }),
+        el('span', { class: 'top5-track', 'aria-hidden': 'true' },
+          el('i', { class: 'top5-fill', style: 'width:' + Math.max(3, Math.round((sum / max) * 100)) + '%' })
+        ),
+        el('span', { class: 'dist-value num', text: fmtUsd(sum) + ' · ' + pct + '%' })
+      );
+    }
+    return el('div', { class: 'dist' },
+      el('div', { class: 'top5-title', text: 'Where the value sits' }),
+      distRow('Top 10', topSum, share),
+      distRow('Other ' + (DATA.board_size - 10), restSum, 100 - share),
+      el('p', { class: 'sub', text: 'Half the board\u2019s implied value sits in the top 10; the other half is spread across ' + (DATA.board_size - 10) + ' smaller protocols.' })
+    );
+  }
+
   function lede() {
     return el('section', { class: 'lede' },
       el('div', { class: 'lede-copy' },
@@ -221,7 +250,8 @@
           'The watchlist is the floor: every protocol with at least $' + Math.round(DATA.floor_usd / 1e6) + 'M of TVL and no token on record. The early radar adds ' + DATA.early_size + ' pre-token protocols below that floor — every one ',
           el('b', { text: 'scored by the same function' }),
           ', so the ranking is a model, not a list of favourites. Implied value is an estimate, not a price.'
-        )
+        ),
+        distribution()
       ),
       el('div', { class: 'lede-side' },
         el('div', { class: 'facts' },

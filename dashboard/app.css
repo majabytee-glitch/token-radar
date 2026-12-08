@@ -118,6 +118,14 @@ a { color: var(--accent); }
 .top5-fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 .top5-value { font-family: var(--font-num); font-size: 12px; white-space: nowrap; }
 
+/* Implied-value distribution: two bars in the lede's left column, top 10 vs the
+   other 188 rows — it fills the space under the lede paragraph without pushing
+   the board down. */
+.dist { margin-top: var(--step-5); display: grid; gap: var(--step-2); max-width: 560px; }
+.dist-row { display: grid; grid-template-columns: 74px 1fr auto; gap: var(--step-3); align-items: center; }
+.dist-label { font-size: 13px; font-weight: 600; }
+.dist-value { font-family: var(--font-num); font-size: 12px; white-space: nowrap; }
+
 /* The "how to read" strip: three lines between the lede and the movers, so the
    board's terms are settled before the table. */
 .howto { border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); padding: var(--step-4) var(--step-5); margin-bottom: var(--step-4); display: grid; gap: var(--step-2); }
