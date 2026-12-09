@@ -144,6 +144,15 @@ a { color: var(--accent); }
 .mover-name:hover { color: var(--accent); text-decoration: underline; }
 .mover-sep { color: var(--faint); }
 
+/* Value by chain: one band under the movers — the top 5 main chains by total
+   implied value, each protocol counted once, on its first listed chain. */
+.chains { border-top: 1px solid var(--border); padding: var(--step-3) 0 var(--step-4); display: grid; gap: var(--step-2); }
+.chains h2 { font-size: 17px; }
+.chain-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--step-4); }
+.chain-cell { display: grid; gap: 3px; align-content: start; }
+.chain-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chain-value { font-family: var(--font-num); font-size: 12px; white-space: nowrap; }
+
 /* Controls: search, category, the two tabs, and the row count. */
 .controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--step-3); padding: var(--step-4) 0; border-top: 1px solid var(--border); }
 .field { display: grid; gap: var(--step-1); }
@@ -255,6 +264,17 @@ tr.top3 .rank-num { color: var(--accent); font-weight: 700; }
   border-radius: var(--radius-control);
   padding: var(--step-2) var(--step-3);
 }
+/* Neighbours in rank: two rows in the detail drawer — the rank directly above
+   and below — each a button into that protocol's own detail view. */
+.neighbours { display: grid; gap: var(--step-1); margin-top: var(--step-2); }
+.neighbour-row {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: var(--step-3);
+  align-items: center; width: 100%; text-align: left; border: 1px solid var(--border);
+  border-radius: var(--radius-control); background: var(--surface); padding: var(--step-2) var(--step-3);
+}
+.neighbour-row:hover { border-color: var(--accent); }
+.neighbour-dir { color: var(--muted); font-size: 12px; }
+.neighbour-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .steps { margin: 0; padding-left: var(--step-5); display: grid; gap: var(--step-3); }
 .steps li { padding-left: var(--step-1); }
 .steps b { display: block; font-weight: 500; }

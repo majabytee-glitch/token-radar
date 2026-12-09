@@ -309,6 +309,39 @@
     );
   }
 
+  // Value by chain: total implied value grouped by the top 5 main chains.
+  // Each protocol is counted once, on its first listed chain, so the five
+  // totals plus the rest add up to the board's total — no double-counting a
+  // multi-chain protocol. Computed live from the rows, so it cannot drift.
+  function valueByChain() {
+    var totals = {};
+    var counts = {};
+    DATA.rows.forEach(function (r) {
+      var ch = (r.chains && r.chains.length) ? r.chains[0] : 'No chain listed';
+      totals[ch] = (totals[ch] || 0) + r.implied_value_usd;
+      counts[ch] = (counts[ch] || 0) + 1;
+    });
+    var total = DATA.rows.reduce(function (a, r) { return a + r.implied_value_usd; }, 0);
+    var top = Object.keys(totals).sort(function (a, b) { return totals[b] - totals[a]; }).slice(0, 5);
+    var max = totals[top[0]] || 1;
+    return el('section', { class: 'chains', id: 'chains' },
+      el('div', { class: 'movers-head' },
+        el('h2', { text: 'Value by chain' }),
+        el('span', { class: 'sub', text: 'Total implied value by main chain — each protocol counted once, on its first listed chain. The five below hold ' + fmtUsd(top.reduce(function (a, c) { return a + totals[c]; }, 0)) + ' of the board\u2019s ' + fmtUsd(total) + '.' })
+      ),
+      el('div', { class: 'chain-grid' }, top.map(function (ch) {
+        return el('div', { class: 'chain-cell' },
+          el('span', { class: 'chain-name', text: ch }),
+          el('span', { class: 'top5-track', 'aria-hidden': 'true' },
+            el('i', { class: 'top5-fill', style: 'width:' + Math.max(3, Math.round((totals[ch] / max) * 100)) + '%' })
+          ),
+          el('span', { class: 'chain-value num', text: fmtUsd(totals[ch]) + ' · ' + Math.round((totals[ch] / total) * 100) + '%' }),
+          el('span', { class: 'sub', text: counts[ch] + (counts[ch] === 1 ? ' row' : ' rows') })
+        );
+      }))
+    );
+  }
+
   function controls() {
     var categories = Array.from(new Set(DATA.rows.map(function (r) { return r.category || 'Other'; }))).sort();
     // Chains by how many board rows run on them, most first, so the common filters sit at the top.
@@ -556,6 +589,30 @@
     return 'Data check: no listing date and no seven-day change on record — the age is estimated at ' + DATA.model.unknown_age_days + ' days and growth is treated as 0%.';
   }
 
+  // Neighbour context: the rows directly above and below this one in rank,
+  // so one row is read against its neighbours instead of in isolation. Rank 1
+  // has no row above it, the last row has none below it. Each neighbour opens
+  // its own detail view.
+  function neighbourSection(row) {
+    var neighbours = [];
+    var above = DATA.rows.filter(function (r) { return r.rank === row.rank - 1; })[0];
+    var below = DATA.rows.filter(function (r) { return r.rank === row.rank + 1; })[0];
+    if (above) neighbours.push({ r: above, dir: 'above' });
+    if (below) neighbours.push({ r: below, dir: 'below' });
+    if (neighbours.length === 0) return null;
+    return el('section', { class: 'detail-section' },
+      el('h3', { text: 'Neighbours in rank' }),
+      el('p', { class: 'sub', text: 'The rows directly above and below — the same model, one rank apart.' }),
+      el('div', { class: 'neighbours' }, neighbours.map(function (n) {
+        return el('button', { type: 'button', class: 'neighbour-row', onclick: function () { openDetail(n.r.slug); } },
+          el('span', { class: 'num neighbour-dir', text: (n.dir === 'above' ? '\u2191 Rank ' : '\u2193 Rank ') + n.r.rank }),
+          el('span', { class: 'neighbour-name', text: n.r.name }),
+          el('span', { class: 'num', text: fmtUsd(n.r.implied_value_usd) })
+        );
+      }))
+    );
+  }
+
   function openDetail(slug) {
     var row = DATA.rows.filter(function (r) { return r.slug === slug; })[0];
     if (!row) return;
@@ -591,6 +648,8 @@
       conc ? el('p', { class: 'concentration', text: conc }) : null,
       el('p', { class: 'completeness', text: completenessText(row) })
     ));
+    var neighbours = neighbourSection(row);
+    if (neighbours) dialog.appendChild(neighbours);
     dialog.appendChild(el('section', { class: 'detail-section' },
       el('h3', { text: 'Farm plan' }),
       el('ol', { class: 'steps' }, steps.map(function (s) {
@@ -615,6 +674,7 @@
     shell.appendChild(howToRead());
     shell.appendChild(movers());
     shell.appendChild(controls());
+    if (state.tab === 'pre-token') shell.appendChild(valueByChain());
     shell.appendChild(state.tab === 'pre-token' ? boardTable() : liveTable());
     if (state.tab === 'pre-token') shell.appendChild(modelPanel());
     app.appendChild(shell);
