@@ -52,9 +52,9 @@ Only submit on the cadence days (or when the user asks); never burn the quota on
     recompute check, and the 40/40 watchlist fact. (judge comprehension)
 12. DONE 2026-12-08 (85a719a) — Implied-value histogram — a small CSS bar chart of the implied-value distribution
     (top 10 vs the rest) in the board header. (criteria 2, 5)
-13. Neighbour context in detail — show the protocol directly above and below in rank, so
+13. DONE 2026-12-09 (78e684a) — Neighbour context in detail — show the protocol directly above and below in rank, so
     one row is read against its neighbours. (criterion 4)
-14. Value by chain — a small summary of total implied value grouped by the top 5 chains.
+14. DONE 2026-12-09 (78e684a) — Value by chain — a small summary of total implied value grouped by the top 5 chains.
     (criteria 2, 5)
 15. Copy-link button — copy the current view's hash URL (search/filter/detail) to the
     clipboard. (criterion 4)
