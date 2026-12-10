@@ -56,8 +56,13 @@ Only submit on the cadence days (or when the user asks); never burn the quota on
     one row is read against its neighbours. (criterion 4)
 14. DONE 2026-12-09 (78e684a) — Value by chain — a small summary of total implied value grouped by the top 5 chains.
     (criteria 2, 5)
-15. Copy-link button — copy the current view's hash URL (search/filter/detail) to the
+15. DONE 2026-12-10 (1d80257) — Copy-link button — copy the current view's hash URL (search/filter/detail) to the
     clipboard. (criterion 4)
-16. Live-token tab polish — the Live token tab already exists; make sure its market-cap
+16. DONE 2026-12-10 (1d80257) — Live-token tab polish — the Live token tab already exists; make sure its market-cap
     column and the "market's value, not a model's" note read clearly, and add a sort by
     market cap. (criteria 1, 4)
+
+## Backlog exhausted
+All 16 items DONE as of 2026-12-10 (round 9, commit 1d80257). Runs on 11–14 Dec need
+new upgrade ideas before implementing; submit cadence continues (11, 13 Dec + final
+14 Dec before 17:00 WIB, 3 submissions left).
