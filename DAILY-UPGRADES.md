@@ -62,7 +62,30 @@ Only submit on the cadence days (or when the user asks); never burn the quota on
     column and the "market's value, not a model's" note read clearly, and add a sort by
     market cap. (criteria 1, 4)
 
-## Backlog exhausted
+## Backlog exhausted (round 1)
 All 16 items DONE as of 2026-12-10 (round 9, commit 1d80257). Runs on 11–14 Dec need
 new upgrade ideas before implementing; submit cadence continues (11, 13 Dec + final
 14 Dec before 17:00 WIB, 3 submissions left).
+
+## Backlog round 2 (added 2026-12-10 — replaces the exhausted list above)
+Same rules: dashboard/presentation only, never touch lib/model.ts or the snapshot,
+board.json stays byte-identical, every feature computed live from DATA.rows / DATA.live.
+Two features per day; submit only on 11, 13 and 14 Dec (3 left).
+17. (11 Dec) — Category totals — a "Value by category" strip like Value by chain:
+    total implied value + row count for the top 5 categories, computed live. (criteria 2, 5)
+18. (11 Dec) — Export current view as CSV — a button that downloads the filtered +
+    sorted rows (rank, name, category, chains, TVL, 7d, age, efficiency, implied value)
+    as a client-side CSV file. (criterion 4)
+19. (12 Dec) — Efficiency leaders strip — top 5 protocols by implied value per $1M TVL,
+    same pattern as the Top movers strip; each name opens its detail view. (criteria 4, 5)
+20. (12 Dec) — Maturity bands — rows grouped by age band (<180d, 180–365d, 1–2y, 2y+,
+    unknown) with counts and implied-value totals, computed live. (criteria 2, 5)
+21. (13 Dec) — Farm plan at a glance — in the detail dialog, one line above the steps:
+    capital, estimated gas and hold days, derived from the row's own TVL/age
+    (reuse the capitalFor/holdDaysFor logic, no new data). (criterion 4)
+22. (13 Dec) — Live tab: market-cap-per-TVL column — mcap_usd / tvl_usd, sortable,
+    a market fact from the live rows, never an input to the ranking. (criteria 1, 4)
+23. (14 Dec) — Same-category neighbours — in the detail dialog, the nearest row above
+    and below within the same category (in addition to the rank neighbours). (criterion 4)
+24. (14 Dec) — Reset view button in the controls — visible whenever any search, filter
+    or watchlist toggle is active; clears all of them and the hash in one click. (criterion 4)
