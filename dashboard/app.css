@@ -175,6 +175,21 @@ a { color: var(--accent); }
 .toggle:disabled, .field select:disabled { opacity: 0.45; cursor: default; }
 .count { margin-left: auto; color: var(--muted); font-size: 13px; align-self: center; }
 
+/* Copy link: a plain button that copies the current view's hash URL. In the
+   detail drawer it sits beside Close, at the drawer's button height. */
+.copy-btn {
+  min-height: 36px; padding: 0 var(--step-3); border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: var(--surface); white-space: nowrap;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.dialog-copy { min-height: 32px; }
+.detail-actions { display: flex; gap: var(--step-2); flex: none; }
+
+/* The live tab's note: market cap is the market's value, not a model's — one
+   line above the table so the set-aside reads before the numbers do. */
+.live-note { font-size: 14px; line-height: 1.55; color: var(--ink-soft); max-width: 78ch; margin-bottom: var(--step-3); }
+.live-note b { color: var(--ink); }
+
 /* The board: one white panel, hairline rows, a green bar behind every implied value. */
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); overflow: hidden; }
 .table-wrap { overflow-x: auto; }

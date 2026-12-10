@@ -8,7 +8,7 @@
   var DATA = window.RADAR;
   if (!DATA) return;
   var app = document.getElementById('board');
-  var state = { q: '', category: 'all', chain: 'all', watchlistOnly: false, tab: 'pre-token', sort: 'implied', dir: -1, selected: null };
+  var state = { q: '', category: 'all', chain: 'all', watchlistOnly: false, tab: 'pre-token', sort: 'implied', dir: -1, liveSort: 'mcap', liveDir: -1, selected: null };
   var WATCHLIST = null; // Set of the 40 watchlist slugs, built lazily from DATA.watchlist.
 
   var usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -130,6 +130,7 @@
     if (params.get('category')) state.category = params.get('category');
     if (params.get('chain')) state.chain = params.get('chain');
     if (params.get('w') === '1') state.watchlistOnly = true;
+    if (params.get('t') === 'live') state.tab = 'live';
   }
   function writeHash() {
     var params = new URLSearchParams();
@@ -137,10 +138,37 @@
     if (state.category !== 'all') params.set('category', state.category);
     if (state.chain !== 'all') params.set('chain', state.chain);
     if (state.watchlistOnly) params.set('w', '1');
+    if (state.tab === 'live') params.set('t', 'live');
     if (state.selected) params.set('p', state.selected);
     var next = params.toString();
     if (next) window.history.replaceState(null, '', '#' + next);
     else window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+
+  // Copy link: the current view — search, filters, tab and open detail — is already
+  // the URL hash, so copying the address copies the view. Clipboard API first,
+  // with the old textarea fallback for contexts without it; the button says so.
+  function copyLink(btn) {
+    writeHash();
+    var url = window.location.href;
+    function done(ok) {
+      if (!btn.isConnected) return;
+      btn.textContent = ok ? 'Copied ✓' : 'Copy failed — copy the address bar';
+      setTimeout(function () { if (btn.isConnected) btn.textContent = 'Copy link'; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { done(true); }, function () { fallbackCopy(url, done); });
+    } else fallbackCopy(url, done);
+  }
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'absolute'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    done(ok);
   }
 
   function rows() {
@@ -368,8 +396,14 @@
       text: 'Watchlist only (' + DATA.watchlist_size + ')',
       onclick: function () { state.watchlistOnly = !state.watchlistOnly; writeHash(); render(); }
     });
-    var pre = el('button', { type: 'button', 'aria-pressed': state.tab === 'pre-token' ? 'true' : 'false', text: 'Pre-token', onclick: function () { state.tab = 'pre-token'; render(); } });
-    var live = el('button', { type: 'button', 'aria-pressed': state.tab === 'live' ? 'true' : 'false', text: 'Live token', onclick: function () { state.tab = 'live'; render(); } });
+    var pre = el('button', { type: 'button', 'aria-pressed': state.tab === 'pre-token' ? 'true' : 'false', text: 'Pre-token', onclick: function () { state.tab = 'pre-token'; writeHash(); render(); } });
+    var live = el('button', { type: 'button', 'aria-pressed': state.tab === 'live' ? 'true' : 'false', text: 'Live token', onclick: function () { state.tab = 'live'; writeHash(); render(); } });
+    // Share: one button that copies the current view's hash URL — search, filters,
+    // tab and open detail included — so the view is a plain link.
+    var copyBtn = el('button', {
+      type: 'button', 'class': 'copy-btn', text: 'Copy link', 'aria-label': 'Copy a link to this view',
+      onclick: function () { copyLink(copyBtn); }
+    });
     var countText = state.tab === 'pre-token'
       ? rows().length + ' rows shown' + (state.watchlistOnly ? ' — watchlist only' : '') + (state.chain !== 'all' ? ' — on ' + state.chain : '')
       : DATA.live.length + ' live-token protocols';
@@ -379,6 +413,7 @@
       el('div', { class: 'field' }, el('label', { for: 'chain', text: 'Chain' }), chainSelect),
       el('div', { class: 'field' }, el('span', { class: 'sub', text: 'Coverage' }), watchBtn),
       el('div', { class: 'field' }, el('span', { class: 'sub', text: 'Token status' }), el('div', { class: 'tabs' }, pre, live)),
+      el('div', { class: 'field' }, el('span', { class: 'sub', text: 'Share' }), copyBtn),
       el('span', { class: 'count', text: countText })
     );
   }
@@ -450,9 +485,32 @@
     );
   }
 
+  // The live tab: protocols that already trade, set aside from the pre-token ranking.
+  // Their market cap is the market's value, not a model's — a fact the snapshot
+  // reports, never an input to the ranking. Sorted by market cap by default, so
+  // the biggest live token leads; TVL and seven-day change sort too.
+  function liveSortHeader(key, label) {
+    return el('th', { scope: 'col' },
+      el('button', { type: 'button', onclick: function () { if (state.liveSort === key) state.liveDir = -state.liveDir; else { state.liveSort = key; state.liveDir = -1; } render(); } },
+        label,
+        state.liveSort === key ? el('span', { 'aria-hidden': 'true', text: state.liveDir < 0 ? ' v' : ' ^' }) : null
+      )
+    );
+  }
+  function sortedLive() {
+    return DATA.live.slice().sort(function (a, b) {
+      var av, bv;
+      if (state.liveSort === 'tvl') { av = a.tvl_usd; bv = b.tvl_usd; }
+      else if (state.liveSort === 'growth') { av = a.change_7d === null ? -Infinity : a.change_7d; bv = b.change_7d === null ? -Infinity : b.change_7d; }
+      else { av = a.mcap_usd === null || a.mcap_usd === undefined ? -Infinity : a.mcap_usd; bv = b.mcap_usd === null || b.mcap_usd === undefined ? -Infinity : b.mcap_usd; }
+      if (av < bv) return -state.liveDir;
+      if (av > bv) return state.liveDir;
+      return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+    });
+  }
   function liveTable() {
     var tbody = el('tbody');
-    DATA.live.forEach(function (r) {
+    sortedLive().forEach(function (r) {
       tbody.appendChild(el('tr', null,
         el('td', { class: 'num', text: 'live' }),
         el('td', null, el('div', { class: 'name' }, el('b', { text: r.name }), el('span', { class: 'sub', text: (r.category || 'Other') + ' on ' + (r.chains && r.chains.length ? r.chains.slice(0, 2).join(', ') : 'an unnamed chain') }))),
@@ -462,12 +520,18 @@
         el('td', null, el('span', { class: 'status', text: 'already trades' }))
       ));
     });
-    return el('div', { class: 'panel' },
-      el('div', { class: 'table-wrap' },
-        el('table', null,
-          el('caption', { class: 'sub', text: 'Token live: these protocols already trade, so their market cap is a fact, not a model. They are set aside from the pre-token ranking.' }),
-          el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Status' }), el('th', { scope: 'col', text: 'Protocol' }), el('th', { scope: 'col', text: 'TVL' }), el('th', { scope: 'col', text: '7d' }), el('th', { scope: 'col', text: 'Market cap' }), el('th', { scope: 'col', text: 'Token' }))),
-          tbody
+    return el('div', null,
+      el('p', { class: 'live-note' },
+        el('b', { text: 'Market cap is the market\u2019s value, not a model\u2019s. ' }),
+        'These protocols already trade, so what they are worth is a fact the market sets — the pre-token ranking never uses it, which is why they sit apart from the board.'
+      ),
+      el('div', { class: 'panel' },
+        el('div', { class: 'table-wrap' },
+          el('table', null,
+            el('caption', { class: 'sub', text: 'Token live: these protocols already trade, so their market cap is a fact, not a model. They are set aside from the pre-token ranking.' }),
+            el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Status' }), el('th', { scope: 'col', text: 'Protocol' }), liveSortHeader('tvl', 'TVL'), liveSortHeader('growth', '7d'), liveSortHeader('mcap', 'Market cap'), el('th', { scope: 'col', text: 'Token' }))),
+            tbody
+          )
         )
       )
     );
@@ -629,7 +693,10 @@
         el('h2', { id: 'detail-title', text: row.name }),
         el('p', { class: 'sub', text: (row.category || 'Other') + ' on ' + (row.chains && row.chains.length ? row.chains.join(', ') : 'an unnamed chain') })
       ),
-      el('button', { class: 'close', type: 'button', 'aria-label': 'Close details', text: 'Close', onclick: function () { dialog.close(); } })
+      el('div', { class: 'detail-actions' },
+        el('button', { class: 'copy-btn dialog-copy', type: 'button', text: 'Copy link', 'aria-label': 'Copy a link to this protocol', onclick: function (e) { copyLink(e.currentTarget); } }),
+        el('button', { class: 'close', type: 'button', 'aria-label': 'Close details', text: 'Close', onclick: function () { dialog.close(); } })
+      )
     ));
     dialog.appendChild(el('section', { class: 'detail-section' },
       el('h3', { text: 'Implied value' }),
