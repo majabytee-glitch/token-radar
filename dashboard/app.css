@@ -172,7 +172,7 @@ a { color: var(--accent); }
   background: var(--surface); color: var(--muted); white-space: nowrap;
 }
 .toggle[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
-.toggle:disabled, .field select:disabled { opacity: 0.45; cursor: default; }
+.toggle:disabled, .copy-btn:disabled, .field select:disabled { opacity: 0.45; cursor: default; }
 .count { margin-left: auto; color: var(--muted); font-size: 13px; align-self: center; }
 
 /* Copy link: a plain button that copies the current view's hash URL. In the

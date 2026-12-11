@@ -68,6 +68,17 @@
     return node;
   }
 
+  // Shortcuts for the page's repeated shapes — same markup, less source.
+  function sub(t) { return el('span', { class: 'sub', text: t }); }
+  function bar(pct) {
+    return el('span', { class: 'top5-track', 'aria-hidden': 'true' },
+      el('i', { class: 'top5-fill', style: 'width:' + Math.max(3, Math.round(pct)) + '%' }));
+  }
+  function eqRow(label, value) { return el('div', null, el('span', { text: label }), el('b', { class: 'num', text: value })); }
+  function where(r) { return (r.category || 'Other') + ' on ' + (r.chains && r.chains.length ? r.chains.slice(0, 2).join(', ') : 'an unnamed chain'); }
+  function stripHead(title, note) { return el('div', { class: 'movers-head' }, el('h2', { text: title }), sub(note)); }
+  function multCard(title, rule, why) { return el('div', { class: 'multiplier' }, el('h3', { text: title }), el('div', { class: 'rule', text: rule }), el('p', { class: 'why', text: why })); }
+
   // The farm plan is the same derivation main.ts writes to board.json: category, chains, TVL
   // and age decide the action, the capital, the hold and every cost and time. No name is
   // special-cased, and the plan below is the dashboard's rendering of that same derivation.
@@ -160,6 +171,30 @@
       navigator.clipboard.writeText(url).then(function () { done(true); }, function () { fallbackCopy(url, done); });
     } else fallbackCopy(url, done);
   }
+  // Export CSV: the current view — the filtered rows in the current sort
+  // order — as a CSV download, built in the browser. Pre-token tab only.
+  function exportCsv(btn) {
+    function q(v) {
+      var s = String(v === null || v === undefined ? '' : v);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    var list = sortedRows(rows());
+    var lines = ['rank,name,category,chains,tvl_usd,change_7d_pct,age_days,efficiency_per_1m_tvl,implied_value_usd'];
+    list.forEach(function (r) {
+      lines.push([r.rank, r.name, r.category || 'Other', (r.chains || []).join('; '), r.tvl_usd, r.change_7d, r.age_days,
+        r.tvl_usd ? (r.implied_value_usd / r.tvl_usd * 1e6).toFixed(2) : '', r.implied_value_usd].map(q).join(','));
+    });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'token-radar-view.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    if (btn && btn.isConnected) {
+      btn.textContent = 'Exported ✓';
+      setTimeout(function () { if (btn.isConnected) btn.textContent = 'Export'; }, 2000);
+    }
+  }
+
   function fallbackCopy(text, done) {
     var ta = document.createElement('textarea');
     ta.value = text; ta.setAttribute('readonly', '');
@@ -231,9 +266,7 @@
           el('span', { class: 'top5-rank', text: String(r.rank) }),
           el('span', { class: 'top5-mid' },
             el('span', { class: 'top5-name', text: r.name }),
-            el('span', { class: 'top5-track', 'aria-hidden': 'true' },
-              el('i', { class: 'top5-fill', style: 'width:' + Math.max(3, Math.round((r.implied_value_usd / max) * 100)) + '%' })
-            )
+            bar((r.implied_value_usd / max) * 100)
           ),
           el('span', { class: 'top5-value', text: fmtUsd(r.implied_value_usd) })
         );
@@ -256,9 +289,7 @@
     function distRow(label, sum, pct) {
       return el('div', { class: 'dist-row' },
         el('span', { class: 'dist-label', text: label }),
-        el('span', { class: 'top5-track', 'aria-hidden': 'true' },
-          el('i', { class: 'top5-fill', style: 'width:' + Math.max(3, Math.round((sum / max) * 100)) + '%' })
-        ),
+        bar((sum / max) * 100),
         el('span', { class: 'dist-value num', text: fmtUsd(sum) + ' · ' + pct + '%' })
       );
     }
@@ -328,46 +359,43 @@
       );
     }
     return el('section', { class: 'movers', id: 'movers' },
-      el('div', { class: 'movers-head' },
-        el('h2', { text: 'Top movers this week' }),
-        el('span', { class: 'sub', text: 'Seven-day change across all ' + DATA.board_size + ' pre-token rows — the snapshot\u2019s own figures, not the model.' })
-      ),
+      stripHead('Top movers this week', 'Seven-day change across all ' + DATA.board_size + ' pre-token rows — the snapshot\u2019s own figures, not the model.'),
       moverLine(up, 'Fastest growing'),
       moverLine(down, 'Fastest falling')
     );
   }
 
-  // Value by chain: total implied value grouped by the top 5 main chains.
-  // Each protocol is counted once, on its first listed chain, so the five
-  // totals plus the rest add up to the board's total — no double-counting a
-  // multi-chain protocol. Computed live from the rows, so it cannot drift.
-  function valueByChain() {
+  // One strip for a grouping — main chain or category: total implied value
+  // and row count for the top 5 groups, each row counted once. Live from
+  // the rows, so it cannot drift.
+  function groupStrip(keyOf, title, basis, id) {
     var totals = {};
     var counts = {};
     DATA.rows.forEach(function (r) {
-      var ch = (r.chains && r.chains.length) ? r.chains[0] : 'No chain listed';
-      totals[ch] = (totals[ch] || 0) + r.implied_value_usd;
-      counts[ch] = (counts[ch] || 0) + 1;
+      var k = keyOf(r);
+      totals[k] = (totals[k] || 0) + r.implied_value_usd;
+      counts[k] = (counts[k] || 0) + 1;
     });
     var total = DATA.rows.reduce(function (a, r) { return a + r.implied_value_usd; }, 0);
     var top = Object.keys(totals).sort(function (a, b) { return totals[b] - totals[a]; }).slice(0, 5);
     var max = totals[top[0]] || 1;
-    return el('section', { class: 'chains', id: 'chains' },
-      el('div', { class: 'movers-head' },
-        el('h2', { text: 'Value by chain' }),
-        el('span', { class: 'sub', text: 'Total implied value by main chain — each protocol counted once, on its first listed chain. The five below hold ' + fmtUsd(top.reduce(function (a, c) { return a + totals[c]; }, 0)) + ' of the board\u2019s ' + fmtUsd(total) + '.' })
-      ),
-      el('div', { class: 'chain-grid' }, top.map(function (ch) {
+    return el('section', { class: 'chains', id: id },
+      stripHead(title, 'Total implied value by ' + basis + ' — each protocol counted once. The five below hold ' + fmtUsd(top.reduce(function (a, c) { return a + totals[c]; }, 0)) + ' of the board\u2019s ' + fmtUsd(total) + '.'),
+      el('div', { class: 'chain-grid' }, top.map(function (k) {
         return el('div', { class: 'chain-cell' },
-          el('span', { class: 'chain-name', text: ch }),
-          el('span', { class: 'top5-track', 'aria-hidden': 'true' },
-            el('i', { class: 'top5-fill', style: 'width:' + Math.max(3, Math.round((totals[ch] / max) * 100)) + '%' })
-          ),
-          el('span', { class: 'chain-value num', text: fmtUsd(totals[ch]) + ' · ' + Math.round((totals[ch] / total) * 100) + '%' }),
-          el('span', { class: 'sub', text: counts[ch] + (counts[ch] === 1 ? ' row' : ' rows') })
+          el('span', { class: 'chain-name', text: k }),
+          bar((totals[k] / max) * 100),
+          el('span', { class: 'chain-value num', text: fmtUsd(totals[k]) + ' · ' + Math.round((totals[k] / total) * 100) + '%' }),
+          sub(counts[k] + (counts[k] === 1 ? ' row' : ' rows'))
         );
       }))
     );
+  }
+  function valueByChain() {
+    return groupStrip(function (r) { return (r.chains && r.chains.length) ? r.chains[0] : 'No chain listed'; }, 'Value by chain', 'main chain', 'chains');
+  }
+  function valueByCategory() {
+    return groupStrip(function (r) { return r.category || 'Other'; }, 'Value by category', 'category', 'categories');
   }
 
   function controls() {
@@ -398,12 +426,19 @@
     });
     var pre = el('button', { type: 'button', 'aria-pressed': state.tab === 'pre-token' ? 'true' : 'false', text: 'Pre-token', onclick: function () { state.tab = 'pre-token'; writeHash(); render(); } });
     var live = el('button', { type: 'button', 'aria-pressed': state.tab === 'live' ? 'true' : 'false', text: 'Live token', onclick: function () { state.tab = 'live'; writeHash(); render(); } });
-    // Share: one button that copies the current view's hash URL — search, filters,
-    // tab and open detail included — so the view is a plain link.
-    var copyBtn = el('button', {
-      type: 'button', 'class': 'copy-btn', text: 'Copy link', 'aria-label': 'Copy a link to this view',
-      onclick: function () { copyLink(copyBtn); }
-    });
+    // Share: one button copies the current view's hash URL (search, filters,
+    // tab and open detail included); the Export button beside the row count
+    // downloads the same filtered, sorted rows as a CSV. One helper builds
+    // either: the click handler gets the button itself.
+    function shareBtn(text, label, fn, disabled) {
+      return el('button', {
+        type: 'button', 'class': 'copy-btn', text: text, 'aria-label': label,
+        disabled: disabled ? 'disabled' : null,
+        onclick: function () { fn(this); }
+      });
+    }
+    var copyBtn = shareBtn('Copy link', 'Copy a link to this view', copyLink, false);
+    var exportBtn = shareBtn('Export', 'Download the current view as a CSV file', exportCsv, state.tab !== 'pre-token');
     var countText = state.tab === 'pre-token'
       ? rows().length + ' rows shown' + (state.watchlistOnly ? ' — watchlist only' : '') + (state.chain !== 'all' ? ' — on ' + state.chain : '')
       : DATA.live.length + ' live-token protocols';
@@ -411,18 +446,22 @@
       el('div', { class: 'field' }, el('label', { for: 'q', text: 'Search' }), search),
       el('div', { class: 'field' }, el('label', { for: 'category', text: 'Category' }), select),
       el('div', { class: 'field' }, el('label', { for: 'chain', text: 'Chain' }), chainSelect),
-      el('div', { class: 'field' }, el('span', { class: 'sub', text: 'Coverage' }), watchBtn),
-      el('div', { class: 'field' }, el('span', { class: 'sub', text: 'Token status' }), el('div', { class: 'tabs' }, pre, live)),
-      el('div', { class: 'field' }, el('span', { class: 'sub', text: 'Share' }), copyBtn),
-      el('span', { class: 'count', text: countText })
+      el('div', { class: 'field' }, sub('Coverage'), watchBtn),
+      el('div', { class: 'field' }, sub('Token status'), el('div', { class: 'tabs' }, pre, live)),
+      el('div', { class: 'field' }, sub('Share'), copyBtn),
+      el('span', { class: 'count', text: countText }),
+      exportBtn
     );
   }
 
-  function sortHeader(key, label) {
+  // One sortable header for both tables: s/d name the state keys holding the
+  // sort and direction ('sort'/'dir' for the board, 'liveSort'/'liveDir' for
+  // the live tab), so the two tables share the header instead of duplicating it.
+  function sortHeader(key, label, s, d) {
     return el('th', { scope: 'col' },
-      el('button', { type: 'button', onclick: function () { if (state.sort === key) state.dir = -state.dir; else { state.sort = key; state.dir = -1; } render(); } },
+      el('button', { type: 'button', onclick: function () { if (state[s] === key) state[d] = -state[d]; else { state[s] = key; state[d] = -1; } render(); } },
         label,
-        state.sort === key ? el('span', { 'aria-hidden': 'true', text: state.dir < 0 ? ' v' : ' ^' }) : null
+        state[s] === key ? el('span', { 'aria-hidden': 'true', text: state[d] < 0 ? ' v' : ' ^' }) : null
       )
     );
   }
@@ -451,7 +490,7 @@
         el('td', { class: 'num rank-num', text: String(r.rank) }),
         el('td', null, el('div', { class: 'name' },
           el('b', { text: r.name }),
-          el('span', { class: 'sub', text: (r.category || 'Other') + ' on ' + (r.chains && r.chains.length ? r.chains.slice(0, 2).join(', ') : 'an unnamed chain') })
+          sub(where(r))
         )),
         el('td', { class: 'num', text: fmtUsd(r.tvl_usd) }),
         el('td', { class: 'num ' + growthClass, text: growth }),
@@ -470,13 +509,13 @@
         el('table', null,
           el('caption', { class: 'sub', text: 'Pre-token protocols, strongest implied value first. Efficiency is implied value per $1M of TVL. Select a row for its model and farm plan.' }),
           el('thead', null, el('tr', null,
-            sortHeader('implied', 'Rank'),
-            sortHeader('name', 'Protocol'),
-            sortHeader('tvl', 'TVL'),
-            sortHeader('growth', '7d'),
-            sortHeader('age', 'Age'),
-            sortHeader('efficiency', 'Efficiency'),
-            sortHeader('implied', 'Implied value'),
+            sortHeader('implied', 'Rank', 'sort', 'dir'),
+            sortHeader('name', 'Protocol', 'sort', 'dir'),
+            sortHeader('tvl', 'TVL', 'sort', 'dir'),
+            sortHeader('growth', '7d', 'sort', 'dir'),
+            sortHeader('age', 'Age', 'sort', 'dir'),
+            sortHeader('efficiency', 'Efficiency', 'sort', 'dir'),
+            sortHeader('implied', 'Implied value', 'sort', 'dir'),
             el('th', { scope: 'col', text: 'Token' })
           )),
           tbody
@@ -489,14 +528,6 @@
   // Their market cap is the market's value, not a model's — a fact the snapshot
   // reports, never an input to the ranking. Sorted by market cap by default, so
   // the biggest live token leads; TVL and seven-day change sort too.
-  function liveSortHeader(key, label) {
-    return el('th', { scope: 'col' },
-      el('button', { type: 'button', onclick: function () { if (state.liveSort === key) state.liveDir = -state.liveDir; else { state.liveSort = key; state.liveDir = -1; } render(); } },
-        label,
-        state.liveSort === key ? el('span', { 'aria-hidden': 'true', text: state.liveDir < 0 ? ' v' : ' ^' }) : null
-      )
-    );
-  }
   function sortedLive() {
     return DATA.live.slice().sort(function (a, b) {
       var av, bv;
@@ -513,7 +544,7 @@
     sortedLive().forEach(function (r) {
       tbody.appendChild(el('tr', null,
         el('td', { class: 'num', text: 'live' }),
-        el('td', null, el('div', { class: 'name' }, el('b', { text: r.name }), el('span', { class: 'sub', text: (r.category || 'Other') + ' on ' + (r.chains && r.chains.length ? r.chains.slice(0, 2).join(', ') : 'an unnamed chain') }))),
+        el('td', null, el('div', { class: 'name' }, el('b', { text: r.name }), sub(where(r)))),
         el('td', { class: 'num', text: fmtUsd(r.tvl_usd) }),
         el('td', { class: 'num ' + (r.change_7d !== null && r.change_7d >= 0 ? 'pos' : 'neg'), text: fmtPct(r.change_7d) }),
         el('td', { class: 'num', text: fmtUsd(r.mcap_usd) }),
@@ -529,7 +560,7 @@
         el('div', { class: 'table-wrap' },
           el('table', null,
             el('caption', { class: 'sub', text: 'Token live: these protocols already trade, so their market cap is a fact, not a model. They are set aside from the pre-token ranking.' }),
-            el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Status' }), el('th', { scope: 'col', text: 'Protocol' }), liveSortHeader('tvl', 'TVL'), liveSortHeader('growth', '7d'), liveSortHeader('mcap', 'Market cap'), el('th', { scope: 'col', text: 'Token' }))),
+            el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Status' }), el('th', { scope: 'col', text: 'Protocol' }), sortHeader('tvl', 'TVL', 'liveSort', 'liveDir'), sortHeader('growth', '7d', 'liveSort', 'liveDir'), sortHeader('mcap', 'Market cap', 'liveSort', 'liveDir'), el('th', { scope: 'col', text: 'Token' }))),
             tbody
           )
         )
@@ -553,26 +584,10 @@
         'implied = round( tvl_usd x tier x (1 + clamp(change_7d, ' + m.growth_floor + ', ' + m.growth_cap + ') / 100 x ' + m.growth_weight + ') x (' + m.maturity_floor + ' + min(age_days, ' + m.maturity_days + ') / ' + m.maturity_days + ' x ' + m.maturity_range + ') x (1 + min(chains - 1, ' + m.breadth_cap + ') x ' + m.breadth_step + ') )'
       ),
       el('div', { class: 'multipliers' },
-        el('div', { class: 'multiplier' },
-          el('h3', { text: 'Tier' }),
-          el('div', { class: 'rule', text: m.tier_small + ' below $' + (m.tier_mid_tvl / 1e6) + 'M · ' + m.tier_mid + ' to $' + (m.tier_large_tvl / 1e9) + 'B · ' + m.tier_large + ' to $' + (m.tier_huge_tvl / 1e9) + 'B · ' + m.tier_huge + ' above' }),
-          el('p', { class: 'why', text: 'A small launch is a new market; a giant\u2019s is already priced in.' })
-        ),
-        el('div', { class: 'multiplier' },
-          el('h3', { text: 'Growth' }),
-          el('div', { class: 'rule', text: '1 + clamp(7d, ' + m.growth_floor + ', ' + m.growth_cap + ') / 100 x ' + m.growth_weight }),
-          el('p', { class: 'why', text: 'Momentum now is the best sign the market is arriving.' })
-        ),
-        el('div', { class: 'multiplier' },
-          el('h3', { text: 'Maturity' }),
-          el('div', { class: 'rule', text: m.maturity_floor + ' + min(age, ' + m.maturity_days + 'd) / ' + m.maturity_days + 'd x ' + m.maturity_range }),
-          el('p', { class: 'why', text: 'Years with no token means overdue, not speculative.' })
-        ),
-        el('div', { class: 'multiplier' },
-          el('h3', { text: 'Breadth' }),
-          el('div', { class: 'rule', text: '1 + min(chains - 1, ' + m.breadth_cap + ') x ' + m.breadth_step }),
-          el('p', { class: 'why', text: 'More chains means more users to reward and more venues to list on.' })
-        )
+        multCard('Tier', m.tier_small + ' below $' + (m.tier_mid_tvl / 1e6) + 'M · ' + m.tier_mid + ' to $' + (m.tier_large_tvl / 1e9) + 'B · ' + m.tier_large + ' to $' + (m.tier_huge_tvl / 1e9) + 'B · ' + m.tier_huge + ' above', 'A small launch is a new market; a giant\u2019s is already priced in.'),
+        multCard('Growth', '1 + clamp(7d, ' + m.growth_floor + ', ' + m.growth_cap + ') / 100 x ' + m.growth_weight, 'Momentum now is the best sign the market is arriving.'),
+        multCard('Maturity', m.maturity_floor + ' + min(age, ' + m.maturity_days + 'd) / ' + m.maturity_days + 'd x ' + m.maturity_range, 'Years with no token means overdue, not speculative.'),
+        multCard('Breadth', '1 + min(chains - 1, ' + m.breadth_cap + ') x ' + m.breadth_step, 'More chains means more users to reward and more venues to list on.')
       ),
       el('p', { class: 'sub', text: 'TVL and seven-day growth come from the snapshot. Age is the time since the protocol was first listed, the best record of how long it has run with no token; an unlisted age uses ' + m.unknown_age_days + ' days. The early radar is every pre-token protocol below the watchlist floor, by TVL, and the live-token protocols are set aside with their market caps shown.' })
     );
@@ -701,14 +716,14 @@
     dialog.appendChild(el('section', { class: 'detail-section' },
       el('h3', { text: 'Implied value' }),
       el('div', { class: 'equation' },
-        el('div', null, el('span', { text: 'TVL' }), el('b', { class: 'num', text: fmtUsd(row.tvl_usd) })),
-        el('div', null, el('span', { text: 'Seven-day growth' }), el('b', { class: 'num', text: fmtPct(row.change_7d) })),
-        el('div', null, el('span', { text: 'Age with no token' }), el('b', { class: 'num', text: fmtAge(row.age_days) })),
-        el('div', null, el('span', { text: 'Growth multiplier' }), el('b', { class: 'num', text: String(row.growth_multiplier) })),
-        el('div', null, el('span', { text: 'Maturity multiplier' }), el('b', { class: 'num', text: String(row.maturity_multiplier) })),
-        el('div', null, el('span', { text: 'Tier multiple' }), el('b', { class: 'num', text: String(row.tier_multiple) })),
-        el('div', null, el('span', { text: 'Breadth multiplier' }), el('b', { class: 'num', text: String(row.breadth_multiplier) })),
-        el('div', null, el('span', { text: 'Implied value' }), el('b', { class: 'num', text: fmtUsd(row.implied_value_usd) }))
+        eqRow('TVL', fmtUsd(row.tvl_usd)),
+        eqRow('Seven-day growth', fmtPct(row.change_7d)),
+        eqRow('Age with no token', fmtAge(row.age_days)),
+        eqRow('Growth multiplier', String(row.growth_multiplier)),
+        eqRow('Maturity multiplier', String(row.maturity_multiplier)),
+        eqRow('Tier multiple', String(row.tier_multiple)),
+        eqRow('Breadth multiplier', String(row.breadth_multiplier)),
+        eqRow('Implied value', fmtUsd(row.implied_value_usd))
       ),
       el('p', { class: 'sub', text: 'Model ' + DATA.model_version + ': the same function scores every protocol. The page recomputes this row as ' + fmtUsd(impliedOf(row, DATA.model)) + (impliedOf(row, DATA.model) === row.implied_value_usd ? ', the same number board.json carries.' : ', which differs from the board: the data would be stale.') + ' This is an estimate, not a price.' }),
       el('p', { class: 'driver', text: driverText(row) }),
@@ -742,6 +757,7 @@
     shell.appendChild(movers());
     shell.appendChild(controls());
     if (state.tab === 'pre-token') shell.appendChild(valueByChain());
+    if (state.tab === 'pre-token') shell.appendChild(valueByCategory());
     shell.appendChild(state.tab === 'pre-token' ? boardTable() : liveTable());
     if (state.tab === 'pre-token') shell.appendChild(modelPanel());
     app.appendChild(shell);
