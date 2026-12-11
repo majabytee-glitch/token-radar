@@ -1,9 +1,9 @@
 # Token Radar — daily upgrade backlog
 
 Entry: token-radar-01, repo https://github.com/majabytee-glitch/token-radar
-Status: ACCEPTED (round 7, stage CHECKED 9 Dec 2026 ~08:13 WIB, claim AF-FR79W-PFC3K-R52AF-WEQ3H, entry 01a2585c-d589-7551-bf91-2dd3f3ce2c57). Round 6 claim AF-9FS52-62RFT-5VP9Y-N0WNM is superseded.
+Status: ACCEPTED (round 8, stage CHECKED 11 Dec 2026 ~08:36 WIB, claim AF-3H2QB-ASV9D-NHMDQ-W3HWH, entry 01a262be-102f-740a-90ea-0f8eb5104742). Round 7 claim AF-FR79W-PFC3K-R52AF-WEQ3H is superseded.
 Deadline: 14 Dec 2026 17:00 WIB. Results: 28 Dec 2026.
-Quota: 10 submissions total, 7 used (rounds 1–7), 3 left. Submit cadence: every 2 days (5, 7, 9, 11, 13 Dec) + final 14 Dec before 17:00 WIB.
+Quota: 10 submissions total, 8 used (rounds 1–8), 2 left. Submit cadence: every 2 days (5, 7, 9, 11, 13 Dec) + final 14 Dec before 17:00 WIB.
 Each daily run: implement AT LEAST 2 features from this list (in order), verify, commit+push.
 Only submit on the cadence days (or when the user asks); never burn the quota on a no-change day.
 
