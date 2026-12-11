@@ -71,9 +71,9 @@ new upgrade ideas before implementing; submit cadence continues (11, 13 Dec + fi
 Same rules: dashboard/presentation only, never touch lib/model.ts or the snapshot,
 board.json stays byte-identical, every feature computed live from DATA.rows / DATA.live.
 Two features per day; submit only on 11, 13 and 14 Dec (3 left).
-17. (11 Dec) — Category totals — a "Value by category" strip like Value by chain:
+17. DONE 2026-12-11 (fa8f5c2) — Category totals — a "Value by category" strip like Value by chain:
     total implied value + row count for the top 5 categories, computed live. (criteria 2, 5)
-18. (11 Dec) — Export current view as CSV — a button that downloads the filtered +
+18. DONE 2026-12-11 (fa8f5c2) — Export current view as CSV — a button that downloads the filtered +
     sorted rows (rank, name, category, chains, TVL, 7d, age, efficiency, implied value)
     as a client-side CSV file. (criterion 4)
 19. (12 Dec) — Efficiency leaders strip — top 5 protocols by implied value per $1M TVL,
