@@ -1,8 +1,5 @@
-/* Token Radar's theme, radar-2.
-   Identity: a radar sweep. The masthead is a dark ink card carrying a concentric-ring
-   mark; the page below stays paper-white with one deep green accent, so the numbers do
-   the talking and the mark does the remembering. Five palette values, two radii, two
-   font families, one spacing scale — everything else is a hairline and a type step. */
+/* Token Radar's theme, radar-2: dark ink masthead with a concentric-ring
+   radar mark; paper-white page, one deep green accent. */
 :root {
   --canvas: #e9efeb;
   --surface: #ffffff;
@@ -55,8 +52,7 @@ a { color: var(--accent); }
 
 .shell { max-width: 1320px; margin: 0 auto; padding: var(--step-5) var(--step-6) var(--step-7); }
 
-/* Masthead: one dark card. The radar mark is three concentric rings and a blip, drawn
-   with borders only — no image, no network. */
+/* Masthead: one dark card; the radar mark is borders only, no image. */
 .top {
   display: flex; align-items: center; justify-content: space-between; gap: var(--step-5);
   padding: var(--step-4) var(--step-5);
@@ -84,8 +80,7 @@ a { color: var(--accent); }
   background: var(--accent-bright); border-radius: 1px;
   transform-origin: left center; transform: rotate(-45deg);
 }
-/* The base brand-name is the small muted mono label (used by the detail drawer's rank
-   line); inside the dark masthead it becomes the white wordmark. */
+/* brand-name: muted mono label; in the masthead, the white wordmark. */
 .brand-name { font-family: var(--font-num); font-size: 13px; letter-spacing: 0.02em; color: var(--muted); }
 .brand .brand-name { font-family: var(--font-body); font-size: 17px; font-weight: 650; letter-spacing: -0.01em; color: #ffffff; white-space: nowrap; }
 .top-meta { display: flex; flex-wrap: wrap; gap: var(--step-2) var(--step-4); justify-content: flex-end; color: var(--faint); font-size: 13px; }
@@ -95,7 +90,7 @@ a { color: var(--accent); }
   border-radius: 999px; padding: 1px 9px; font-family: var(--font-num); font-size: 12px;
 }
 
-/* Lede: the claim on the left, the evidence on the right — four facts, then the top five. */
+/* Lede: claim left, evidence right — four facts, then the top five. */
 .lede { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr); gap: var(--step-6); padding: var(--step-6) 0 var(--step-5); }
 .lede-copy p { color: var(--muted); max-width: 60ch; margin-top: var(--step-2); }
 .lede-copy p b { color: var(--ink); font-weight: 600; }
@@ -118,23 +113,20 @@ a { color: var(--accent); }
 .top5-fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 .top5-value { font-family: var(--font-num); font-size: 12px; white-space: nowrap; }
 
-/* Implied-value distribution: two bars in the lede's left column, top 10 vs the
-   other 188 rows — it fills the space under the lede paragraph without pushing
-   the board down. */
+/* Implied-value distribution: top 10 vs the other 188 rows. */
 .dist { margin-top: var(--step-5); display: grid; gap: var(--step-2); max-width: 560px; }
 .dist-row { display: grid; grid-template-columns: 74px 1fr auto; gap: var(--step-3); align-items: center; }
 .dist-label { font-size: 13px; font-weight: 600; }
 .dist-value { font-family: var(--font-num); font-size: 12px; white-space: nowrap; }
 
-/* The "how to read" strip: three lines between the lede and the movers, so the
-   board's terms are settled before the table. */
+/* "How to read" strip: the board's terms, settled before the table. */
 .howto { border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); padding: var(--step-4) var(--step-5); margin-bottom: var(--step-4); display: grid; gap: var(--step-2); }
 .howto h2 { font-size: 17px; }
 .howto ol { margin: 0; padding-left: var(--step-5); display: grid; gap: var(--step-1); font-size: 14px; color: var(--ink-soft); }
 .howto li b { color: var(--ink); }
 
-/* The movers strip: one band under the lede, two lines — the week's five biggest
-   rises and five biggest falls, each name a button into its detail view. */
+/* Movers + efficiency strips: labelled lines of names, each a button
+   into its detail view. */
 .movers { border-top: 1px solid var(--border); padding: var(--step-3) 0 var(--step-4); display: grid; gap: var(--step-2); }
 .movers-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--step-1) var(--step-4); }
 .movers-head h2 { font-size: 17px; }
@@ -144,8 +136,8 @@ a { color: var(--accent); }
 .mover-name:hover { color: var(--accent); text-decoration: underline; }
 .mover-sep { color: var(--faint); }
 
-/* Value by chain: one band under the movers — the top 5 main chains by total
-   implied value, each protocol counted once, on its first listed chain. */
+/* Value-by-group strips (chain, category, maturity): five cells, each
+   protocol counted once. */
 .chains { border-top: 1px solid var(--border); padding: var(--step-3) 0 var(--step-4); display: grid; gap: var(--step-2); }
 .chains h2 { font-size: 17px; }
 .chain-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--step-4); }
@@ -153,7 +145,7 @@ a { color: var(--accent); }
 .chain-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chain-value { font-family: var(--font-num); font-size: 12px; white-space: nowrap; }
 
-/* Controls: search, category, the two tabs, and the row count. */
+/* Controls: search, filters, tabs, row count. */
 .controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--step-3); padding: var(--step-4) 0; border-top: 1px solid var(--border); }
 .field { display: grid; gap: var(--step-1); }
 .field label { color: var(--muted); font-size: 12px; }
@@ -166,7 +158,7 @@ a { color: var(--accent); }
 .tabs { display: flex; gap: var(--step-1); padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
 .tabs button { min-height: 30px; padding: 0 var(--step-3); border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
 .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
-/* The watchlist toggle: a single pill that reads as a filter, not a tab. */
+/* Watchlist toggle: a pill that reads as a filter, not a tab. */
 .toggle {
   min-height: 36px; padding: 0 var(--step-3); border: 1px solid var(--border); border-radius: var(--radius-control);
   background: var(--surface); color: var(--muted); white-space: nowrap;
@@ -175,8 +167,7 @@ a { color: var(--accent); }
 .toggle:disabled, .copy-btn:disabled, .field select:disabled { opacity: 0.45; cursor: default; }
 .count { margin-left: auto; color: var(--muted); font-size: 13px; align-self: center; }
 
-/* Copy link: a plain button that copies the current view's hash URL. In the
-   detail drawer it sits beside Close, at the drawer's button height. */
+/* Copy link / Export buttons; in the drawer, beside Close. */
 .copy-btn {
   min-height: 36px; padding: 0 var(--step-3); border: 1px solid var(--border); border-radius: var(--radius-control);
   background: var(--surface); white-space: nowrap;
@@ -185,12 +176,11 @@ a { color: var(--accent); }
 .dialog-copy { min-height: 32px; }
 .detail-actions { display: flex; gap: var(--step-2); flex: none; }
 
-/* The live tab's note: market cap is the market's value, not a model's — one
-   line above the table so the set-aside reads before the numbers do. */
+/* Live tab note: market cap is the market's value, not a model's. */
 .live-note { font-size: 14px; line-height: 1.55; color: var(--ink-soft); max-width: 78ch; margin-bottom: var(--step-3); }
 .live-note b { color: var(--ink); }
 
-/* The board: one white panel, hairline rows, a green bar behind every implied value. */
+/* The board: white panel, hairline rows, green bar per implied value. */
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); overflow: hidden; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -216,8 +206,7 @@ tr.top3 .rank-num { color: var(--accent); font-weight: 700; }
 .status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
-/* The model panel: the thesis up front, the formula as a code block, then one card per
-   multiplier — each card states what the multiplier is and why it is there. */
+/* Model panel: thesis, formula block, one card per multiplier. */
 .model { margin-top: var(--step-4); padding: var(--step-5); display: grid; gap: var(--step-4); scroll-margin-top: var(--step-5); }
 .model-lead { font-size: 16px; line-height: 1.55; max-width: 78ch; }
 .model-lead b { font-weight: 650; }
@@ -237,8 +226,7 @@ tr.top3 .rank-num { color: var(--accent); font-weight: 700; }
 .button { min-height: 36px; padding: 0 var(--step-4); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
 .button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 
-/* The detail drawer: a right-hand panel over the board, with the model's own arithmetic
-   and the protocol's farm plan. */
+/* Detail drawer: right-hand panel, model arithmetic + farm plan. */
 .detail {
   position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 92vw); z-index: 10;
   background: var(--surface); border-left: 1px solid var(--border); padding: var(--step-5);
@@ -263,24 +251,21 @@ tr.top3 .rank-num { color: var(--accent); font-weight: 700; }
   background: var(--accent-wash); border: 1px solid var(--border); border-radius: var(--radius-control);
   padding: var(--step-2) var(--step-3);
 }
-/* The concentration flag: same box as the driver line, with a red edge — a caution,
-   not an error: the value leans on one signal. */
+/* Concentration flag: driver box with a red edge — a caution. */
 .concentration {
   margin-top: var(--step-2); font-size: 13px; line-height: 1.5; color: var(--ink-soft);
   background: var(--accent-wash); border: 1px solid var(--border); border-left: 3px solid var(--negative);
   border-radius: var(--radius-control);
   padding: var(--step-2) var(--step-3);
 }
-/* The data-completeness note: same box as the driver line, with a green edge —
-   what the snapshot knows vs what the model estimated for this row. */
+/* Data-completeness note: driver box with a green edge. */
 .completeness {
   margin-top: var(--step-2); font-size: 13px; line-height: 1.5; color: var(--ink-soft);
   background: var(--accent-wash); border: 1px solid var(--border); border-left: 3px solid var(--accent);
   border-radius: var(--radius-control);
   padding: var(--step-2) var(--step-3);
 }
-/* Neighbours in rank: two rows in the detail drawer — the rank directly above
-   and below — each a button into that protocol's own detail view. */
+/* Neighbours in rank: two button rows in the detail drawer. */
 .neighbours { display: grid; gap: var(--step-1); margin-top: var(--step-2); }
 .neighbour-row {
   display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: var(--step-3);

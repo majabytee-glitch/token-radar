@@ -1,7 +1,5 @@
-// Token Radar's dashboard, radar-2. It reads window.RADAR (written beside dashboard/ by
-// main.ts) and renders the ranked board, a filterable table, a per-protocol detail drawer
-// with the model's own inputs and the protocol's farm plan, and a top-five chart in the
-// lede. No network: every byte it shows is in data.js.
+// Token Radar's dashboard, radar-2. Reads window.RADAR (written by main.ts)
+// and renders the ranked board, detail drawer and farm plans. No network.
 (function () {
   'use strict';
 
@@ -29,9 +27,8 @@
     return Math.max(0, Math.round(days)) + 'd';
   }
 
-  // The model in one function: the page recomputes a row from the snapshot figures and checks
-  // the number board.json carries, so the page's code and the board's data are visibly the
-  // same arithmetic. Tier, growth, maturity and breadth, exactly as lib/model.ts scores them.
+  // The model in one function, exactly as lib/model.ts scores it: the page
+  // recomputes a row and checks it against the number board.json carries.
   function impliedOf(row, model) {
     var growth = Math.min(model.growth_cap, Math.max(model.growth_floor, row.change_7d === null || row.change_7d === undefined ? 0 : row.change_7d));
     var growthMult = 1 + (growth / 100) * model.growth_weight;
@@ -45,8 +42,7 @@
     return Math.max(1, Math.round(row.tvl_usd * tier * growthMult * maturity * breadth));
   }
 
-  // A tiny element builder: tag, attributes (class, text, html, on* handlers, the rest as
-  // attributes), then children. Strings become text nodes; arrays are flattened.
+  // A tiny element builder: tag, attributes (class/text/html/on*), children.
   function el(tag, attrs) {
     var node = document.createElement(tag);
     if (attrs) {
@@ -68,7 +64,7 @@
     return node;
   }
 
-  // Shortcuts for the page's repeated shapes — same markup, less source.
+  // Shortcuts for the page's repeated shapes.
   function sub(t) { return el('span', { class: 'sub', text: t }); }
   function bar(pct) {
     return el('span', { class: 'top5-track', 'aria-hidden': 'true' },
@@ -79,9 +75,8 @@
   function stripHead(title, note) { return el('div', { class: 'movers-head' }, el('h2', { text: title }), sub(note)); }
   function multCard(title, rule, why) { return el('div', { class: 'multiplier' }, el('h3', { text: title }), el('div', { class: 'rule', text: rule }), el('p', { class: 'why', text: why })); }
 
-  // The farm plan is the same derivation main.ts writes to board.json: category, chains, TVL
-  // and age decide the action, the capital, the hold and every cost and time. No name is
-  // special-cased, and the plan below is the dashboard's rendering of that same derivation.
+  // The farm plan derivation main.ts writes to board.json: category, chains,
+  // TVL and age decide action, capital, hold, costs. No name special-cased.
   function chainOf(p) { return p.chains && p.chains.length > 0 ? p.chains[0] : 'its main chain'; }
   function capitalFor(p) {
     if (p.tvl_usd >= 5e9) return 250;
@@ -130,8 +125,8 @@
     ].map(stepText);
   }
 
-  // The page's state lives in the URL hash, so a board view, a filtered view and a detail
-  // view are all plain links: #q= for search, #category= for the filter, #p= for the open row.
+  // State lives in the URL hash, so every view is a plain link:
+  // #q= search, #category=/#chain= filters, #p= the open row.
   function readHash() {
     var hash = window.location.hash.replace(/^#/, '');
     if (!hash) return;
@@ -156,9 +151,8 @@
     else window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }
 
-  // Copy link: the current view — search, filters, tab and open detail — is already
-  // the URL hash, so copying the address copies the view. Clipboard API first,
-  // with the old textarea fallback for contexts without it; the button says so.
+  // Copy link: the current view is already the URL hash, so copying the
+  // address copies the view. Clipboard API first, textarea fallback.
   function copyLink(btn) {
     writeHash();
     var url = window.location.href;
@@ -171,8 +165,8 @@
       navigator.clipboard.writeText(url).then(function () { done(true); }, function () { fallbackCopy(url, done); });
     } else fallbackCopy(url, done);
   }
-  // Export CSV: the current view — the filtered rows in the current sort
-  // order — as a CSV download, built in the browser. Pre-token tab only.
+  // Export CSV: the filtered rows in the current sort order, built in the
+  // browser. Pre-token tab only.
   function exportCsv(btn) {
     function q(v) {
       var s = String(v === null || v === undefined ? '' : v);
@@ -229,7 +223,7 @@
       else if (key === 'tvl') { av = a.tvl_usd; bv = b.tvl_usd; }
       else if (key === 'growth') { av = a.change_7d === null ? -Infinity : a.change_7d; bv = b.change_7d === null ? -Infinity : b.change_7d; }
       else if (key === 'age') { av = a.age_days === null ? Infinity : a.age_days; bv = b.age_days === null ? Infinity : b.age_days; }
-      // Efficiency: implied value per $1M of TVL — the most launch per dollar locked.
+      // Efficiency: implied value per $1M of TVL.
       else if (key === 'efficiency') { av = a.implied_value_usd / a.tvl_usd; bv = b.implied_value_usd / b.tvl_usd; }
       else { av = a.implied_value_usd; bv = b.implied_value_usd; }
       if (av < bv) return -state.dir;
@@ -238,8 +232,7 @@
     });
   }
 
-  // The masthead: a dark ink card with the radar mark — concentric rings and a blip — and
-  // the snapshot's provenance on the right.
+  // The masthead: dark ink card, radar mark, snapshot provenance.
   function header() {
     return el('header', { class: 'top' },
       el('div', { class: 'brand' },
@@ -254,8 +247,8 @@
     );
   }
 
-  // The lede: the claim on the left, the evidence on the right — four facts, then the top
-  // five protocols as a small bar chart. Each chart row opens that protocol's detail view.
+  // The lede's evidence: the top five as a small bar chart; each row opens
+  // that protocol's detail view.
   function topChart() {
     var top = DATA.rows.slice(0, 5);
     var max = (top[0] && top[0].implied_value_usd) || 1;
@@ -274,11 +267,8 @@
     );
   }
 
-  // The implied-value distribution: two bars in the lede's left column — the top
-  // 10 rows against the other 188 — so the concentration of the board is visible
-  // at a glance. It fills the space under the lede paragraph without pushing the
-  // board down. Sums come straight from the rows, so the chart can never drift
-  // from the board.
+  // The implied-value distribution: top 10 rows against the other 188, so
+  // the board's concentration is visible at a glance. Sums from the rows.
   function distribution() {
     var top = DATA.rows.slice(0, 10);
     var topSum = top.reduce(function (a, r) { return a + r.implied_value_usd; }, 0);
@@ -324,9 +314,8 @@
     );
   }
 
-  // "How to read this radar": three lines at the top of the board — what implied
-  // value is, what it is not, and how the farm plan works. The lede already says
-  // the ranking is a model; this says how to use it.
+  // "How to read this radar": what implied value is, is not, and how the
+  // farm plan works — how to use the board, before the table.
   function howToRead() {
     return el('section', { class: 'howto', 'aria-label': 'How to read this radar' },
       el('h2', { text: 'How to read this radar' }),
@@ -338,37 +327,53 @@
     );
   }
 
+  // One labelled line of names, each a button into its detail view, with a
+  // value after each name — shared by the movers and efficiency strips.
+  function nameLine(list, label, valueOf) {
+    var parts = [];
+    list.forEach(function (r, i) {
+      if (i > 0) parts.push(el('span', { class: 'mover-sep', 'aria-hidden': 'true', text: '·' }));
+      parts.push(el('button', { type: 'button', class: 'mover-name', onclick: function () { openDetail(r.slug); } }, r.name));
+      parts.push(valueOf(r));
+    });
+    return el('div', { class: 'mover-line' }, el('span', { class: 'mover-label', text: label }), parts);
+  }
+
   // The movers strip: the week's biggest moves across the whole board — the 5
-  // fastest-growing and 5 fastest-falling protocols by seven-day change. It is a
-  // board-wide summary, not a filtered view: the filters below still decide the
-  // table. Each name opens that protocol's detail view.
+  // fastest-growing and 5 fastest-falling by seven-day change. Board-wide,
+  // not a filtered view: the filters below still decide the table.
   function movers() {
     var changed = DATA.rows.filter(function (r) { return r.change_7d !== null && r.change_7d !== undefined && isFinite(r.change_7d); });
     var up = changed.slice().sort(function (a, b) { return b.change_7d - a.change_7d || a.rank - b.rank; }).slice(0, 5);
     var down = changed.slice().sort(function (a, b) { return a.change_7d - b.change_7d || a.rank - b.rank; }).slice(0, 5);
-    function moverLine(list, label) {
-      var parts = [];
-      list.forEach(function (r, i) {
-        if (i > 0) parts.push(el('span', { class: 'mover-sep', 'aria-hidden': 'true', text: '·' }));
-        parts.push(el('button', { type: 'button', class: 'mover-name', onclick: function () { openDetail(r.slug); } }, r.name));
-        parts.push(el('span', { class: 'num ' + (r.change_7d >= 0 ? 'pos' : 'neg'), text: fmtPct(r.change_7d) }));
-      });
-      return el('div', { class: 'mover-line' },
-        el('span', { class: 'mover-label', text: label }),
-        parts
-      );
-    }
+    function pct(r) { return el('span', { class: 'num ' + (r.change_7d >= 0 ? 'pos' : 'neg'), text: fmtPct(r.change_7d) }); }
     return el('section', { class: 'movers', id: 'movers' },
       stripHead('Top movers this week', 'Seven-day change across all ' + DATA.board_size + ' pre-token rows — the snapshot\u2019s own figures, not the model.'),
-      moverLine(up, 'Fastest growing'),
-      moverLine(down, 'Fastest falling')
+      nameLine(up, 'Fastest growing', pct),
+      nameLine(down, 'Fastest falling', pct)
     );
   }
 
-  // One strip for a grouping — main chain or category: total implied value
-  // and row count for the top 5 groups, each row counted once. Live from
-  // the rows, so it cannot drift.
-  function groupStrip(keyOf, title, basis, id) {
+  // Efficiency leaders: the 5 protocols with the most implied value per $1M
+  // of TVL — where a small position carries the most launch value. Same
+  // strip pattern as the movers; each name opens its detail view.
+  function efficiencyLeaders() {
+    var top = DATA.rows.slice().sort(function (a, b) {
+      return b.implied_value_usd / b.tvl_usd - a.implied_value_usd / a.tvl_usd || a.rank - b.rank;
+    }).slice(0, 5);
+    return el('section', { class: 'movers', id: 'efficiency' },
+      stripHead('Efficiency leaders', 'Implied value per $1M of TVL across all ' + DATA.board_size + ' pre-token rows — the most launch per dollar locked.'),
+      nameLine(top, 'Most launch per $1M TVL', function (r) {
+        return el('span', { class: 'num', text: fmtUsd((r.implied_value_usd / r.tvl_usd) * 1e6) });
+      })
+    );
+  }
+
+  // One strip for a grouping — main chain, category or age band: total
+  // implied value and row count per group, each row counted once, live from
+  // the rows so it cannot drift. Without `order` it shows the top 5 groups;
+  // with one (the age bands) it shows those groups in that fixed order.
+  function groupStrip(keyOf, title, basis, id, order, note) {
     var totals = {};
     var counts = {};
     DATA.rows.forEach(function (r) {
@@ -377,16 +382,16 @@
       counts[k] = (counts[k] || 0) + 1;
     });
     var total = DATA.rows.reduce(function (a, r) { return a + r.implied_value_usd; }, 0);
-    var top = Object.keys(totals).sort(function (a, b) { return totals[b] - totals[a]; }).slice(0, 5);
-    var max = totals[top[0]] || 1;
+    var top = order || Object.keys(totals).sort(function (a, b) { return totals[b] - totals[a]; }).slice(0, 5);
+    var max = Math.max.apply(null, top.map(function (k) { return totals[k] || 0; })) || 1;
     return el('section', { class: 'chains', id: id },
-      stripHead(title, 'Total implied value by ' + basis + ' — each protocol counted once. The five below hold ' + fmtUsd(top.reduce(function (a, c) { return a + totals[c]; }, 0)) + ' of the board\u2019s ' + fmtUsd(total) + '.'),
+      stripHead(title, note || 'Total implied value by ' + basis + ' — each protocol counted once. The five below hold ' + fmtUsd(top.reduce(function (a, c) { return a + (totals[c] || 0); }, 0)) + ' of the board\u2019s ' + fmtUsd(total) + '.'),
       el('div', { class: 'chain-grid' }, top.map(function (k) {
         return el('div', { class: 'chain-cell' },
           el('span', { class: 'chain-name', text: k }),
-          bar((totals[k] / max) * 100),
-          el('span', { class: 'chain-value num', text: fmtUsd(totals[k]) + ' · ' + Math.round((totals[k] / total) * 100) + '%' }),
-          sub(counts[k] + (counts[k] === 1 ? ' row' : ' rows'))
+          bar(((totals[k] || 0) / max) * 100),
+          el('span', { class: 'chain-value num', text: fmtUsd(totals[k] || 0) + ' · ' + Math.round(((totals[k] || 0) / total) * 100) + '%' }),
+          sub((counts[k] || 0) + (counts[k] === 1 ? ' row' : ' rows'))
         );
       }))
     );
@@ -397,10 +402,21 @@
   function valueByCategory() {
     return groupStrip(function (r) { return r.category || 'Other'; }, 'Value by category', 'category', 'categories');
   }
+  // Maturity bands: every row in one of five age bands, youngest first —
+  // how much of the board's value sits in protocols that have run longest
+  // with no token. Unknown ages are their own band, never silently aged.
+  function maturityBands() {
+    return groupStrip(function (r) {
+      var a = r.age_days;
+      return a === null || a === undefined ? 'Unknown age' : a < 180 ? 'Under 180d' : a < 365 ? '180–365d' : a < 730 ? '1–2y' : '2y+';
+    }, 'Value by maturity', null, 'maturity',
+      ['Under 180d', '180–365d', '1–2y', '2y+', 'Unknown age'],
+      'Implied value by how long each protocol has run with no token — age since first listing; unknown ages count as ' + DATA.model.unknown_age_days + ' days in the model.');
+  }
 
   function controls() {
     var categories = Array.from(new Set(DATA.rows.map(function (r) { return r.category || 'Other'; }))).sort();
-    // Chains by how many board rows run on them, most first, so the common filters sit at the top.
+    // Chains by row count, most first.
     var chainCounts = {};
     DATA.rows.forEach(function (r) { (r.chains || []).forEach(function (c) { chainCounts[c] = (chainCounts[c] || 0) + 1; }); });
     var chains = Object.keys(chainCounts).sort(function (a, b) { return chainCounts[b] - chainCounts[a] || (a < b ? -1 : 1); });
@@ -416,8 +432,7 @@
       chains.map(function (c) { return el('option', { value: c, text: c + ' (' + chainCounts[c] + ')', selected: c === state.chain ? 'selected' : null }); })
     );
     chainSelect.addEventListener('change', function () { state.chain = chainSelect.value; writeHash(); render(); });
-    // Watchlist-only: the 40 protocols the watchlist itself names, so the required coverage
-    // is one click away instead of a search through all 198 rows.
+    // Watchlist-only: the 40 named protocols, one click away.
     var watchBtn = el('button', {
       type: 'button', 'class': 'toggle', 'aria-pressed': state.watchlistOnly ? 'true' : 'false',
       disabled: state.tab !== 'pre-token' ? 'disabled' : null,
@@ -426,10 +441,8 @@
     });
     var pre = el('button', { type: 'button', 'aria-pressed': state.tab === 'pre-token' ? 'true' : 'false', text: 'Pre-token', onclick: function () { state.tab = 'pre-token'; writeHash(); render(); } });
     var live = el('button', { type: 'button', 'aria-pressed': state.tab === 'live' ? 'true' : 'false', text: 'Live token', onclick: function () { state.tab = 'live'; writeHash(); render(); } });
-    // Share: one button copies the current view's hash URL (search, filters,
-    // tab and open detail included); the Export button beside the row count
-    // downloads the same filtered, sorted rows as a CSV. One helper builds
-    // either: the click handler gets the button itself.
+    // Share: Copy link copies the view's hash URL; Export downloads the
+    // same filtered, sorted rows as CSV. The handler gets the button.
     function shareBtn(text, label, fn, disabled) {
       return el('button', {
         type: 'button', 'class': 'copy-btn', text: text, 'aria-label': label,
@@ -454,9 +467,8 @@
     );
   }
 
-  // One sortable header for both tables: s/d name the state keys holding the
-  // sort and direction ('sort'/'dir' for the board, 'liveSort'/'liveDir' for
-  // the live tab), so the two tables share the header instead of duplicating it.
+  // One sortable header for both tables: s/d name the state keys holding
+  // sort and direction ('sort'/'dir', or 'liveSort'/'liveDir').
   function sortHeader(key, label, s, d) {
     return el('th', { scope: 'col' },
       el('button', { type: 'button', onclick: function () { if (state[s] === key) state[d] = -state[d]; else { state[s] = key; state[d] = -1; } render(); } },
@@ -524,10 +536,8 @@
     );
   }
 
-  // The live tab: protocols that already trade, set aside from the pre-token ranking.
-  // Their market cap is the market's value, not a model's — a fact the snapshot
-  // reports, never an input to the ranking. Sorted by market cap by default, so
-  // the biggest live token leads; TVL and seven-day change sort too.
+  // The live tab: protocols that already trade, set aside from the ranking.
+  // Market cap is the market's value, not a model's, never a ranking input.
   function sortedLive() {
     return DATA.live.slice().sort(function (a, b) {
       var av, bv;
@@ -568,9 +578,8 @@
     );
   }
 
-  // The model panel: the thesis first, then the formula, then one card per multiplier —
-  // each card states its rule (built from the model's own constants) and the one-line why.
-  // The id is the anchor for the model-panel screenshot: #model jumps straight here.
+  // The model panel: thesis, formula, one card per multiplier (rule built
+  // from the model's own constants, plus the why). #model anchors here.
   function modelPanel() {
     var m = DATA.model;
     return el('section', { class: 'panel model', id: 'model' },
@@ -596,10 +605,8 @@
   var dialog = el('dialog', { class: 'detail', id: 'detail', 'aria-labelledby': 'detail-title' });
   dialog.addEventListener('close', function () { state.selected = null; writeHash(); });
 
-  // The driver: among the three adjustments that move a row off its tier fraction, the
-  // one furthest from 1.0 in log terms. Tier is the base fraction every protocol shares,
-  // so it is not a candidate — the driver is what makes this row's fraction different
-  // from the tier alone.
+  // The driver: of the three adjustments off the tier fraction, the one
+  // furthest from 1.0 in log terms. Tier itself is not a candidate.
   function driverText(row) {
     var growth = row.growth_multiplier;
     var maturity = row.maturity_multiplier;
@@ -628,11 +635,9 @@
     return 'Strongest adjustment: Breadth ' + breadth.toFixed(2) + 'x — live on ' + n + (n === 1 ? ' chain' : ' chains') + ', more venues to reward than a single-chain protocol.';
   }
 
-  // Concentration: the three multipliers move a row off its tier fraction, and the
-  // log-distance they cover together is |log growth| + |log maturity| + |log breadth|.
-  // When one of them supplies more than half of that distance, the value leans on a
-  // single signal, and the dialog says so in one honest line. No flag when the three
-  // multipliers are all 1.00x — then there is no adjustment to lean on.
+  // Concentration: when one multiplier supplies over half the total
+  // log-distance from the tier alone, the value leans on a single signal
+  // and the dialog says so. No flag when all three are 1.00x.
   function concentrationText(row) {
     var parts = [
       { name: 'Growth', mult: row.growth_multiplier, signal: 'this week\u2019s move' },
@@ -649,10 +654,8 @@
     return 'Concentration: ' + top.name + ' ' + top.mult.toFixed(2) + 'x supplies ' + Math.round(share * 100) + '% of the model\u2019s adjustment from the tier alone — this value leans mostly on ' + top.signal + ', ' + dir + '.';
   }
 
-  // Data completeness: one line in the detail dialog stating what the snapshot
-  // knows about this row and what the model had to estimate. Age is known when a
-  // listing date is on record; otherwise the model counts 365 days. Growth is
-  // known when a seven-day change is on record; otherwise it is treated as 0%.
+  // Data completeness: what the snapshot knows vs what the model estimated
+  // (unknown age counts 365 days; unknown growth counts 0%).
   function completenessText(row) {
     var ageKnown = row.listed_at !== null && row.listed_at !== undefined;
     var growthKnown = row.change_7d !== null && row.change_7d !== undefined;
@@ -668,10 +671,8 @@
     return 'Data check: no listing date and no seven-day change on record — the age is estimated at ' + DATA.model.unknown_age_days + ' days and growth is treated as 0%.';
   }
 
-  // Neighbour context: the rows directly above and below this one in rank,
-  // so one row is read against its neighbours instead of in isolation. Rank 1
-  // has no row above it, the last row has none below it. Each neighbour opens
-  // its own detail view.
+  // Neighbour context: the rows directly above and below in rank, each
+  // opening its own detail view.
   function neighbourSection(row) {
     var neighbours = [];
     var above = DATA.rows.filter(function (r) { return r.rank === row.rank - 1; })[0];
@@ -698,8 +699,8 @@
     state.selected = slug;
     writeHash();
     dialog.textContent = '';
-    // The farm plan is lib's own steps, carried verbatim in the row (data.js);
-    // the local farmSteps() below is only a fallback for a stale data file.
+    // Farm steps are lib's own, verbatim in the row; farmSteps() is only
+    // a fallback for a stale data file.
     var steps = (row.farm_steps && row.farm_steps.length ? row.farm_steps : farmSteps(row));
     var conc = concentrationText(row);
     dialog.appendChild(el('div', { class: 'detail-head' },
@@ -756,8 +757,10 @@
     shell.appendChild(howToRead());
     shell.appendChild(movers());
     shell.appendChild(controls());
+    if (state.tab === 'pre-token') shell.appendChild(efficiencyLeaders());
     if (state.tab === 'pre-token') shell.appendChild(valueByChain());
     if (state.tab === 'pre-token') shell.appendChild(valueByCategory());
+    if (state.tab === 'pre-token') shell.appendChild(maturityBands());
     shell.appendChild(state.tab === 'pre-token' ? boardTable() : liveTable());
     if (state.tab === 'pre-token') shell.appendChild(modelPanel());
     app.appendChild(shell);
