@@ -76,9 +76,9 @@ Two features per day; submit only on 11, 13 and 14 Dec (3 left).
 18. DONE 2026-12-11 (fa8f5c2) — Export current view as CSV — a button that downloads the filtered +
     sorted rows (rank, name, category, chains, TVL, 7d, age, efficiency, implied value)
     as a client-side CSV file. (criterion 4)
-19. (12 Dec) — Efficiency leaders strip — top 5 protocols by implied value per $1M TVL,
+19. DONE 2026-12-12 (00c48e0) — Efficiency leaders strip — top 5 protocols by implied value per $1M TVL,
     same pattern as the Top movers strip; each name opens its detail view. (criteria 4, 5)
-20. (12 Dec) — Maturity bands — rows grouped by age band (<180d, 180–365d, 1–2y, 2y+,
+20. DONE 2026-12-12 (00c48e0) — Maturity bands — rows grouped by age band (<180d, 180–365d, 1–2y, 2y+,
     unknown) with counts and implied-value totals, computed live. (criteria 2, 5)
 21. (13 Dec) — Farm plan at a glance — in the detail dialog, one line above the steps:
     capital, estimated gas and hold days, derived from the row's own TVL/age
