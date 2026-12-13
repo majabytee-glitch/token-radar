@@ -538,11 +538,18 @@
 
   // The live tab: protocols that already trade, set aside from the ranking.
   // Market cap is the market's value, not a model's, never a ranking input.
+  // Mcap / TVL is that same market fact per dollar locked, also sortable.
+  function mcapTvl(r) { return r.mcap_usd === null || r.mcap_usd === undefined || !r.tvl_usd ? null : r.mcap_usd / r.tvl_usd; }
+  function fmtRatio(n) {
+    if (n === null) return 'n/a';
+    return (n >= 100 ? Math.round(n) : n >= 10 ? n.toFixed(1) : n.toFixed(2)) + '\u00d7';
+  }
   function sortedLive() {
     return DATA.live.slice().sort(function (a, b) {
       var av, bv;
       if (state.liveSort === 'tvl') { av = a.tvl_usd; bv = b.tvl_usd; }
       else if (state.liveSort === 'growth') { av = a.change_7d === null ? -Infinity : a.change_7d; bv = b.change_7d === null ? -Infinity : b.change_7d; }
+      else if (state.liveSort === 'ratio') { av = mcapTvl(a) === null ? -Infinity : mcapTvl(a); bv = mcapTvl(b) === null ? -Infinity : mcapTvl(b); }
       else { av = a.mcap_usd === null || a.mcap_usd === undefined ? -Infinity : a.mcap_usd; bv = b.mcap_usd === null || b.mcap_usd === undefined ? -Infinity : b.mcap_usd; }
       if (av < bv) return -state.liveDir;
       if (av > bv) return state.liveDir;
@@ -558,19 +565,20 @@
         el('td', { class: 'num', text: fmtUsd(r.tvl_usd) }),
         el('td', { class: 'num ' + (r.change_7d !== null && r.change_7d >= 0 ? 'pos' : 'neg'), text: fmtPct(r.change_7d) }),
         el('td', { class: 'num', text: fmtUsd(r.mcap_usd) }),
+        el('td', { class: 'num', title: 'Market cap per $1 of TVL', text: fmtRatio(mcapTvl(r)) }),
         el('td', null, el('span', { class: 'status', text: 'already trades' }))
       ));
     });
     return el('div', null,
       el('p', { class: 'live-note' },
         el('b', { text: 'Market cap is the market\u2019s value, not a model\u2019s. ' }),
-        'These protocols already trade, so what they are worth is a fact the market sets — the pre-token ranking never uses it, which is why they sit apart from the board.'
+        'These protocols already trade, so what they are worth is a fact the market sets — the pre-token ranking never uses it, which is why they sit apart from the board. Mcap / TVL divides that market value by TVL: how many dollars of market value sit on each dollar locked.'
       ),
       el('div', { class: 'panel' },
         el('div', { class: 'table-wrap' },
           el('table', null,
             el('caption', { class: 'sub', text: 'Token live: these protocols already trade, so their market cap is a fact, not a model. They are set aside from the pre-token ranking.' }),
-            el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Status' }), el('th', { scope: 'col', text: 'Protocol' }), sortHeader('tvl', 'TVL', 'liveSort', 'liveDir'), sortHeader('growth', '7d', 'liveSort', 'liveDir'), sortHeader('mcap', 'Market cap', 'liveSort', 'liveDir'), el('th', { scope: 'col', text: 'Token' }))),
+            el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Status' }), el('th', { scope: 'col', text: 'Protocol' }), sortHeader('tvl', 'TVL', 'liveSort', 'liveDir'), sortHeader('growth', '7d', 'liveSort', 'liveDir'), sortHeader('mcap', 'Market cap', 'liveSort', 'liveDir'), sortHeader('ratio', 'Mcap / TVL', 'liveSort', 'liveDir'), el('th', { scope: 'col', text: 'Token' }))),
             tbody
           )
         )
@@ -693,6 +701,22 @@
     );
   }
 
+  // Farm plan at a glance: capital, gas and hold days from the same
+  // derivation the lib steps below use (capitalFor/holdDaysFor, gas by
+  // main chain as in lib's gasFor) — no new data.
+  function gasFor(chain) {
+    if (chain === 'Ethereum') return ['about $8', 'about $4 a week'];
+    var cheap = 'Arbitrum|Base|Optimism|Polygon|zkSync Era|Linea|Blast|Mode|Scroll|Mantle|Unichain|World Chain';
+    if (cheap.split('|').indexOf(chain) >= 0) return ['under $1', 'under $1 a week'];
+    return ['about $2', 'about $1 a week'];
+  }
+  function farmGlance(row) {
+    var gas = gasFor(chainOf(row));
+    return 'At a glance: $' + capitalFor(row) + ' capital \u00b7 ' + gas[0] + ' of gas per transaction on ' +
+      chainOf(row) + ', then ' + gas[1] + ' \u00b7 hold at least ' + holdDaysFor(row.age_days) +
+      ' days. Sized from this protocol\u2019s own TVL, age and main chain — an estimate, not advice.';
+  }
+
   function openDetail(slug) {
     var row = DATA.rows.filter(function (r) { return r.slug === slug; })[0];
     if (!row) return;
@@ -735,6 +759,7 @@
     if (neighbours) dialog.appendChild(neighbours);
     dialog.appendChild(el('section', { class: 'detail-section' },
       el('h3', { text: 'Farm plan' }),
+      el('p', { class: 'driver farm-glance', text: farmGlance(row) }),
       el('ol', { class: 'steps' }, steps.map(function (s) {
         var at = s.indexOf(' Cost: ');
         var action = at >= 0 ? s.slice(0, at) : s;
