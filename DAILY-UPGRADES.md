@@ -80,12 +80,20 @@ Two features per day; submit only on 11, 13 and 14 Dec (3 left).
     same pattern as the Top movers strip; each name opens its detail view. (criteria 4, 5)
 20. DONE 2026-12-12 (00c48e0) — Maturity bands — rows grouped by age band (<180d, 180–365d, 1–2y, 2y+,
     unknown) with counts and implied-value totals, computed live. (criteria 2, 5)
-21. (13 Dec) — Farm plan at a glance — in the detail dialog, one line above the steps:
+21. DONE 2026-12-13 (696cf34) — Farm plan at a glance — in the detail dialog, one line above the steps:
     capital, estimated gas and hold days, derived from the row's own TVL/age
     (reuse the capitalFor/holdDaysFor logic, no new data). (criterion 4)
-22. (13 Dec) — Live tab: market-cap-per-TVL column — mcap_usd / tvl_usd, sortable,
+    Note: gas must mirror lib's gasFor (by main chain), not the dashboard fallback
+    farmSteps numbers — verified against all 198 rows' farm_steps.
+22. DONE 2026-12-13 (696cf34) — Live tab: market-cap-per-TVL column — mcap_usd / tvl_usd, sortable,
     a market fact from the live rows, never an input to the ranking. (criteria 1, 4)
 23. (14 Dec) — Same-category neighbours — in the detail dialog, the nearest row above
     and below within the same category (in addition to the rank neighbours). (criterion 4)
 24. (14 Dec) — Reset view button in the controls — visible whenever any search, filter
     or watchlist toggle is active; clears all of them and the hash in one click. (criterion 4)
+
+Size warning (13 Dec): dashboard is 65,132 of 65,536 bytes — only 404 bytes left.
+Features 23–24 must fit in that or trim comments/dead text to make room; check
+`wc -c dashboard/*` before committing. Screenshots 1–3 re-rendered 13 Dec and were
+byte-identical to the committed ones (both new features sit below the fold / on
+the live tab), so no screenshot files changed.
