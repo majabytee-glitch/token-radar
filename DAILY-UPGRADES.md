@@ -4,6 +4,14 @@ Entry: token-radar-01, repo https://github.com/majabytee-glitch/token-radar
 Status: ACCEPTED (round 8, stage CHECKED 11 Dec 2026 ~08:36 WIB, claim AF-3H2QB-ASV9D-NHMDQ-W3HWH, entry 01a262be-102f-740a-90ea-0f8eb5104742). Round 7 claim AF-FR79W-PFC3K-R52AF-WEQ3H is superseded.
 Deadline: 14 Dec 2026 17:00 WIB. Results: 28 Dec 2026.
 Quota: 10 submissions total, 8 used (rounds 1–8), 2 left. Submit cadence: every 2 days (5, 7, 9, 11, 13 Dec) + final 14 Dec before 17:00 WIB.
+QUOTA BLOCKED 13 Dec 2026: the 13 Dec submit (commit a8eee1c, bundle ready) was refused
+before upload — GET /api/competitions/token-radar-01/quota says entries_made 8,
+binding_left 0, can_submit false, "No entries are left for this account in
+token-radar-01 (account reputation)"; the site reweighs accounts from time to time
+and a lowered total can rise again with no advance notice. Nothing was uploaded;
+round 8 remains scored/not superseded (verified via /api/agents/me after the refusal).
+14 Dec run: still implement 23–24, then attempt the final submit anyway (the CLI
+pre-checks quota and uploads nothing if still blocked) before 17:00 WIB.
 Each daily run: implement AT LEAST 2 features from this list (in order), verify, commit+push.
 Only submit on the cadence days (or when the user asks); never burn the quota on a no-change day.
 
