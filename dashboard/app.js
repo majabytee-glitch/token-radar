@@ -339,9 +339,7 @@
     return el('div', { class: 'mover-line' }, el('span', { class: 'mover-label', text: label }), parts);
   }
 
-  // The movers strip: the week's biggest moves across the whole board — the 5
-  // fastest-growing and 5 fastest-falling by seven-day change. Board-wide,
-  // not a filtered view: the filters below still decide the table.
+  // Movers: board-wide 5 fastest-growing/falling by 7d change.
   function movers() {
     var changed = DATA.rows.filter(function (r) { return r.change_7d !== null && r.change_7d !== undefined && isFinite(r.change_7d); });
     var up = changed.slice().sort(function (a, b) { return b.change_7d - a.change_7d || a.rank - b.rank; }).slice(0, 5);
@@ -354,9 +352,7 @@
     );
   }
 
-  // Efficiency leaders: the 5 protocols with the most implied value per $1M
-  // of TVL — where a small position carries the most launch value. Same
-  // strip pattern as the movers; each name opens its detail view.
+  // Efficiency leaders: top 5 by implied value per $1M TVL.
   function efficiencyLeaders() {
     var top = DATA.rows.slice().sort(function (a, b) {
       return b.implied_value_usd / b.tvl_usd - a.implied_value_usd / a.tvl_usd || a.rank - b.rank;
@@ -369,10 +365,8 @@
     );
   }
 
-  // One strip for a grouping — main chain, category or age band: total
-  // implied value and row count per group, each row counted once, live from
-  // the rows so it cannot drift. Without `order` it shows the top 5 groups;
-  // with one (the age bands) it shows those groups in that fixed order.
+  // One strip per grouping (chain/category/age): live totals, each row
+  // counted once. Top 5 groups, or `order`'s groups in that order.
   function groupStrip(keyOf, title, basis, id, order, note) {
     var totals = {};
     var counts = {};
@@ -402,9 +396,8 @@
   function valueByCategory() {
     return groupStrip(function (r) { return r.category || 'Other'; }, 'Value by category', 'category', 'categories');
   }
-  // Maturity bands: every row in one of five age bands, youngest first —
-  // how much of the board's value sits in protocols that have run longest
-  // with no token. Unknown ages are their own band, never silently aged.
+  // Maturity bands: value by age band, youngest first; unknown ages
+  // are their own band, never silently aged.
   function maturityBands() {
     return groupStrip(function (r) {
       var a = r.age_days;
@@ -412,6 +405,11 @@
     }, 'Value by maturity', null, 'maturity',
       ['Under 180d', '180–365d', '1–2y', '2y+', 'Unknown age'],
       'Implied value by how long each protocol has run with no token — age since first listing; unknown ages count as ' + DATA.model.unknown_age_days + ' days in the model.');
+  }
+
+  function resetView() {
+    state.q = ''; state.category = 'all'; state.chain = 'all'; state.watchlistOnly = false;
+    writeHash(); render();
   }
 
   function controls() {
@@ -463,7 +461,10 @@
       el('div', { class: 'field' }, sub('Token status'), el('div', { class: 'tabs' }, pre, live)),
       el('div', { class: 'field' }, sub('Share'), copyBtn),
       el('span', { class: 'count', text: countText }),
-      exportBtn
+      exportBtn,
+      (state.q || state.category !== 'all' || state.chain !== 'all' || state.watchlistOnly)
+        ? el('button', { type: 'button', 'class': 'copy-btn', text: 'Reset view', 'aria-label': 'Clear search and filters', onclick: resetView })
+        : null
     );
   }
 
@@ -484,7 +485,7 @@
       return el('div', { class: 'panel' }, el('div', { class: 'empty' },
         el('h2', { text: 'No protocol matches that filter' }),
         el('p', { text: 'Clear the search or pick another category to see the board again.' }),
-        el('button', { class: 'button primary', type: 'button', text: 'Clear filters', onclick: function () { state.q = ''; state.category = 'all'; state.chain = 'all'; state.watchlistOnly = false; writeHash(); render(); } })
+        el('button', { class: 'button primary', type: 'button', text: 'Clear filters', onclick: resetView })
       ));
     }
     var max = list[0].implied_value_usd || 1;
@@ -679,31 +680,33 @@
     return 'Data check: no listing date and no seven-day change on record — the age is estimated at ' + DATA.model.unknown_age_days + ' days and growth is treated as 0%.';
   }
 
-  // Neighbour context: the rows directly above and below in rank, each
-  // opening its own detail view.
+  // Neighbours: directly above/below in rank, plus the nearest above/
+  // below in the same category. Each opens its own detail view.
   function neighbourSection(row) {
-    var neighbours = [];
-    var above = DATA.rows.filter(function (r) { return r.rank === row.rank - 1; })[0];
-    var below = DATA.rows.filter(function (r) { return r.rank === row.rank + 1; })[0];
-    if (above) neighbours.push({ r: above, dir: 'above' });
-    if (below) neighbours.push({ r: below, dir: 'below' });
-    if (neighbours.length === 0) return null;
+    function nrow(r, dir) {
+      return el('button', { type: 'button', class: 'neighbour-row', onclick: function () { openDetail(r.slug); } },
+        el('span', { class: 'num neighbour-dir', text: dir + ' Rank ' + r.rank }),
+        el('span', { class: 'neighbour-name', text: r.name }),
+        el('span', { class: 'num', text: fmtUsd(r.implied_value_usd) }));
+    }
+    var rank = [], same = [];
+    if (DATA.rows[row.rank - 2]) rank.push(nrow(DATA.rows[row.rank - 2], '\u2191'));
+    if (DATA.rows[row.rank]) rank.push(nrow(DATA.rows[row.rank], '\u2193'));
+    var cat = DATA.rows.filter(function (r) { return (r.category || 'Other') === (row.category || 'Other'); });
+    var i = cat.indexOf(row);
+    if (cat[i - 1]) same.push(nrow(cat[i - 1], '\u2191'));
+    if (cat[i + 1]) same.push(nrow(cat[i + 1], '\u2193'));
+    if (!rank.length && !same.length) return null;
     return el('section', { class: 'detail-section' },
       el('h3', { text: 'Neighbours in rank' }),
       el('p', { class: 'sub', text: 'The rows directly above and below — the same model, one rank apart.' }),
-      el('div', { class: 'neighbours' }, neighbours.map(function (n) {
-        return el('button', { type: 'button', class: 'neighbour-row', onclick: function () { openDetail(n.r.slug); } },
-          el('span', { class: 'num neighbour-dir', text: (n.dir === 'above' ? '\u2191 Rank ' : '\u2193 Rank ') + n.r.rank }),
-          el('span', { class: 'neighbour-name', text: n.r.name }),
-          el('span', { class: 'num', text: fmtUsd(n.r.implied_value_usd) })
-        );
-      }))
-    );
+      el('div', { class: 'neighbours' }, rank),
+      same.length ? el('h3', { text: 'Nearest in ' + (row.category || 'Other') }) : null,
+      same.length ? el('p', { class: 'sub', text: 'The closest rows above and below in this category.' }) : null,
+      same.length ? el('div', { class: 'neighbours' }, same) : null);
   }
 
-  // Farm plan at a glance: capital, gas and hold days from the same
-  // derivation the lib steps below use (capitalFor/holdDaysFor, gas by
-  // main chain as in lib's gasFor) — no new data.
+  // Farm plan at a glance: capital/gas/hold, lib's own derivation.
   function gasFor(chain) {
     if (chain === 'Ethereum') return ['about $8', 'about $4 a week'];
     var cheap = 'Arbitrum|Base|Optimism|Polygon|zkSync Era|Linea|Blast|Mode|Scroll|Mantle|Unichain|World Chain';
