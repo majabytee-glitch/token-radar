@@ -95,9 +95,9 @@ Two features per day; submit only on 11, 13 and 14 Dec (3 left).
     farmSteps numbers — verified against all 198 rows' farm_steps.
 22. DONE 2026-12-13 (696cf34) — Live tab: market-cap-per-TVL column — mcap_usd / tvl_usd, sortable,
     a market fact from the live rows, never an input to the ranking. (criteria 1, 4)
-23. (14 Dec) — Same-category neighbours — in the detail dialog, the nearest row above
+23. DONE 2026-12-14 (d070e12) — Same-category neighbours — in the detail dialog, the nearest row above
     and below within the same category (in addition to the rank neighbours). (criterion 4)
-24. (14 Dec) — Reset view button in the controls — visible whenever any search, filter
+24. DONE 2026-12-14 (d070e12) — Reset view button in the controls — visible whenever any search, filter
     or watchlist toggle is active; clears all of them and the hash in one click. (criterion 4)
 
 Size warning (13 Dec): dashboard is 65,132 of 65,536 bytes — only 404 bytes left.
